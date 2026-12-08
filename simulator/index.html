@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ronin MUD - Group Damage Simulator (600s)</title>
+<title>Ronin MUD - Group Damage Simulator</title>
 <style>
   :root {
     --bg: #12141a; --panel: #1b1f2a; --panel2: #232838; --border: #323a52;
@@ -25,6 +25,10 @@
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
     border-radius: 6px; padding: 7px 9px; font-size: 14px; width: 100%;
   }
+  input[type=range] { width: 100%; padding: 0; border: none; background: transparent; accent-color: var(--accent); }
+  input[type=checkbox] { width: auto; accent-color: var(--accent); }
+  #fightsVal { width: 26px; text-align: right; font-size: 13px; }
+  #dummyPctVal { width: 30px; text-align: right; font-size: 13px; }
   .inputs { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
   .input-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .input-row label { width: 130px; color: var(--dim); font-size: 13px; }
@@ -47,23 +51,40 @@
   .actions { font-size: 11px; color: var(--dim); white-space: normal; max-width: 340px; }
   .assumptions { margin-top: 22px; font-size: 12px; color: var(--dim); line-height: 1.55; }
   .assumptions b { color: var(--text); }
+  .assumptions ul { margin: 8px 0 0; padding-left: 20px; }
+  .assumptions li { margin-bottom: 4px; }
   .tag { display: inline-block; background: var(--panel2); border: 1px solid var(--border);
          border-radius: 4px; padding: 1px 6px; font-size: 11px; color: var(--dim); margin-left: 6px; }
 </style>
 </head>
 <body>
 <h1>Ronin MUD &mdash; Group Damage Simulator</h1>
-<div class="sub">Simulates a group of 5 characters fighting a training dummy for <b>600 seconds</b>, using every skill and spell available to their subclass (subclass level 5, character level 50).</div>
+<div class="sub">Simulates a group of 5 characters fighting a training dummy for <b>600 seconds</b> in <b id="fightSub">10 fights</b>, using every skill and spell available to their subclass (subclass level 5, character level 50).</div>
 
 <div class="layout">
   <div class="panel config">
     <div id="members"></div>
     <div class="inputs">
-      <div class="input-row"><label for="melee">Melee_Damage</label><input type="number" id="melee" value="120" min="1"></div>
+      <div class="input-row"><label for="melee">Melee_Damage</label><input type="number" id="melee" value="120" min="1" title="the Daemonic Unguis of Lord Fayn (avg 31)"></div>
       <div class="input-row"><label for="dex">Dexterity</label><input type="number" id="dex" value="25" min="3" max="25"></div>
       <div class="input-row"><label for="wis">Wisdom</label><input type="number" id="wis" value="25" min="3" max="25"></div>
-      <div class="input-row"><label for="skills">Skills (learned %)</label><input type="number" id="skills" value="127" min="0" max="200"></div>
-      <div class="input-row"><label for="manaregen">Mana_Regen / 60s</label><input type="number" id="manaregen" value="100" min="0"></div>
+      <div class="input-row"><label for="skills">Skills (learned)</label><input type="number" id="skills" value="100" min="0" max="200"></div>
+      <div class="input-row"><label for="manaregen">Mana_Regen / 60s</label><input type="number" id="manaregen" value="150" min="0"></div>
+      <div class="input-row"><label for="fights">Number of fights</label><input type="range" id="fights" min="1" max="30" value="10"><span id="fightsVal">10</span></div>
+      <div class="input-row"><label for="pummeledCircles">Pummeled Circles</label><input type="checkbox" id="pummeledCircles" checked></div>
+      <div class="input-row"><label for="berserk">Berserk</label><input type="checkbox" id="berserk" checked></div>
+      <div class="input-row"><label for="shieldBash">Shield Bash (30 AC shield)</label><input type="checkbox" id="shieldBash" checked></div>
+      <div class="input-row"><label for="paladinAlign">Paladin alignment</label><input type="number" id="paladinAlign" value="900" min="-1000" max="1000"></div>
+      <div class="input-row"><label for="terrain">Ambush terrain</label><select id="terrain"><option value="8">Field/other (x8)</option><option value="9">Forest/mountain (x9)</option><option value="7">Inside/city (x7)</option></select></div>
+    </div>
+    <div class="inputs">
+      <div style="color:var(--dim); font-size:13px; font-weight:600; margin-bottom:8px">Training Dummy</div>
+      <div class="input-row"><label for="dummyPct">Buffs in % of fights</label><input type="range" id="dummyPct" min="0" max="100" value="40"><span id="dummyPctVal">40</span></div>
+      <div class="input-row"><label for="dummyLevel">Dummy level</label><input type="number" id="dummyLevel" value="70" min="1" max="80"></div>
+      <div class="input-row"><label for="dummyDodge">Dodge</label><input type="checkbox" id="dummyDodge" checked></div>
+      <div class="input-row"><label for="dummyInvul">Invulnerability</label><input type="checkbox" id="dummyInvul" checked></div>
+      <div class="input-row"><label for="dummySphere">Sphere</label><input type="checkbox" id="dummySphere" checked></div>
+      <div class="input-row"><label for="dummyAtk">Dummy attacks back (dmg/round)</label><input type="number" id="dummyAtk" value="65" min="0" title="gives the Warlord's Juggernaut reflect (SC4) something to reflect off: one dummy weapon attack per round, chance(20+DEX_BONUS) to bounce MIN(MAX(0,(100-AC)/4),100) back at it (assumed AC -300 plate = 100 per proc). The reflect does not scale with this value - set 0 to disable."></div>
     </div>
     <button id="runBtn">Simulate 600 Seconds</button>
   </div>
@@ -82,19 +103,47 @@
 </div>
 
 <div class="assumptions panel" style="margin-top:20px">
-  <b>Model assumptions (from ronin/src):</b> combat ticks every 3s (PULSE_VIOLENCE) = 200 rounds in 600s; spell/buff durations are measured in <b>60s ticks</b> (affect_update runs on PULSE_TICK, comm.c:1009), so 1 tick = 20 rounds.
-  Every character makes their basic multi-strike attack <b>every round</b>, plus at most one extra skill/spell/buff action per round.   All skills share <b>one lag timer</b> (WAIT_STATE blocks every command, comm.c:797): after any skill, no other skill can be used until its lag elapses &mdash; circle 3 rounds, banzai 1 round, all others 2 rounds. Backstab only works on an unengaged target, so it can be used <b>once per fight</b>. Quick Recovery (Rogue SC5) cuts skill lag by 1 with chance(number(50,75)) &asymp; expected &minus;0.625 rounds, letting the Rogue circle ~84 times in 200 rounds. So headbutt and flank must alternate (~50 each = ~100 total uses); only banzai (1-round lag) can fire every round, and it also grants one extra full basic-attack round on use. Rogue&rsquo;s Circle can Trip the target (SC4, toggle assumed on): a separate number(1,111) check after a successful circle that stuns on success.
-  Target is a standing, full-HP dummy: every attack has a <b>5% chance to miss</b> (95% hit rate; a miss stops the multi-strike chain), no saving throws (all subclass spells use SAVING_NONE).
-  Stunning skills (Pummel, Backfist, Tigerkick, Headbutt, Smite) leave the target STUNNED so the next attack deals <b>&times;2</b> damage (Iron Fist Punch &times;1.55 expected: 67% sitting &times;1.333 + 33% stun &times;2); Bash sets it resting (&times;1.5); Batter sets it sitting (&times;1.333); Clobber averages &times;2.21 over its random victim states.
-  Aid (Chanter SC4) is cast on the whole group: +10% of all damage to all 5 members for 5 ticks (100 rounds). War Chant &times;1.2 (dummy isn't war-chantered), Magic Armament +2d5, Might +3 damroll 20 ticks, Righteousness +1d4 10 ticks, Rage &times;1.5 all damage 5 ticks (cast as soon as affordable), Frenzy &times;1.5 weapon damage, Tranquility +3 hit/dam 6 ticks, Mystic Swiftness 4 ticks, Blade Dance deals 350 + one full basic attack and refreshes Bladesinging (+40 damroll) for 10 rounds, each Shadow Wraith shadow lasts 10 ticks (200 rounds).
-  Buffs don't stack: Aid, War Chant and Divine Hammer can only be recast after they expire. Bandit's backstab can only be used once, at the start of the fight.
+  <b>Model assumptions (from ronin/src):</b> combat ticks every 3s (PULSE_VIOLENCE) = 200 rounds in 600s; the <b>fights slider (1&ndash;30, default 10)</b> splits those 200 rounds into N consecutive fights against a fresh dummy, so opening skills (Backstab, Flank, Lunge, Ambush) fire once per fight (skill lag resets on the new dummy, so backstabs/flanks/lunges/ambushes always equal the number of fights; after the Legionnaire&rsquo;s opening Lunge it falls back to Clobber) and mana/buffs carry over between fights. The <b>Trapper&rsquo;s Ambush is the exception</b>: AMBUSHER (SC2+, PR #105, act.offensive.c:682) lets it ambush a target that is already fighting, so the Trapper re-ambushes every 3 rounds as a normal skill instead of once per fight &mdash; only the Ranger&rsquo;s Ambush still needs an unengaged target. Nomad Ambush: number(1,151)&minus;dex_app, avg 8 &times; weapon damage (ambush_mult[50]=8, +1 forest/mountain, &minus;1 inside/city &mdash; Ambush terrain input), 3-round lag; Mercenary SC5 Sidearm adds one extra sidearm weapon hit per ~6 rounds (then number(4,6) rounds re-drawing, char_spec.c:919-930). Spell/buff durations are measured in <b>60s ticks</b> (affect_update runs on PULSE_TICK, comm.c:1009), so 1 tick = 20 rounds.
+  Every character makes their basic multi-strike attack <b>every round</b>, plus at most one extra skill/spell/buff action per round.   All skills share <b>one lag timer</b> (WAIT_STATE blocks every command, comm.c:797): after any skill, no other skill can be used until its lag elapses &mdash; circle 3 rounds, banzai 1 round, all others 2 rounds. Backstab (Thieves and Anti-Paladins) only works on an unengaged target, so Rogue/Bandit/Defiler/Infidel use it <b>once per fight</b>, as does the Gladiator&rsquo;s Flank; Anti-Paladin Pummel can follow up with Hidden Blade (level 40+): chance(25+dex_app) for an extra level&times;2 on the stunned victim (act.offensive.c:1290-1299), and Defiler SC5 Bathed in Blood adds a 10% Vampiric Touch (450, unsavable) to each successful Backstab. Quick Recovery (Rogue SC5) cuts skill lag by 1 with chance(number(50,75)) &asymp; expected &minus;0.625 rounds; the lag is tracked fractionally so the reduction compounds across uses (expected circle lag 2.375 &rarr; ~84 circles per 200-round fight). So headbutt and flank must alternate (~50 each = ~100 total uses); only banzai (1-round lag) can fire every round, and it also grants one extra full basic-attack round on use. Rogue&rsquo;s Circle can also Twist (Thief 45+: number(1,131) &minus; dex_app &minus; Vehemence &le; learned TWIST &rarr; +250 damage, fight.c:3524) and Trip the target (SC4, toggle assumed on): separate checks after a successful circle; a trip stuns so the Rogue&rsquo;s next regular hit deals &times;2. <b>Dirty Tricks</b> (Rogue SC1, toggle assumed on, char_spec.c:68-169) is a post-hit proc every combat round (number(1,850)&minus;dex_app&times;5 &le; learned) firing one of three tricks at random: <b>Gaping Wound</b> (a 20-round bleed ticking dice(3,12) per 10s mob-act &mdash; the &lt;20 rule zeroes the ticks below 20 while Invul is up; stabs re-apply faster than the window expires, so it runs continuously after a first-apply ramp), <b>blinding dust</b> (no damage vs the passive dummy) and a <b>savagely kick</b> (base 10 at the dummy&rsquo;s standing position, which the &lt;20 rule zeroes while Invul is up regardless of the Invulnerability breakthrough). <b>Trophy</b> (Rogue SC2, subclass.skills.c:2264-2409): crafting from a corpse in the room succeeds with number(1,85) &le; learned TROPHY and grants +2 hitroll and +2 damroll for 10 ticks (= the whole fight) to the caster plus every other group member, costing 10 mana per buffed member &mdash; modeled as a group buff (a harvestable corpse from a previous kill and an edged/pointed weapon are assumed present; only the +2 damroll is modeled since the flat 95% hit-rate assumption absorbs the hitroll). The <b>Pummeled Circles</b> checkbox (on by default) assumes every Rogue/Bandit circle lands on a pummel'd, stunned target and doubles all circle damage.
+  <b>Quick</b> is now a level-50 Mage passive (PR #105; the 100-mana/5-tick spell and SPELL_QUICK were removed): every spell cast takes half a combat round, so both Mages make <b>two casts per round for free</b> (Wrath of Ancients still cannot be quickened). Both MUs share the full base-MU damage spellbook at level 50 (spell id &le; 165 bypasses the subclass gate, subclass.c:48): Magic Missile 32.5/5, Burning Hands 57.5/17, Chill Touch 50/15, Shocking Grasp 75/19, Lightning Bolt 100/20, Color Spray 92.5/23, Fireball 135/25, Iceball 155/30, Lethal Fire 230/50, Death Spray 145/80, Electric Shock 475/100, Vampiric Touch 450/140, Disintegrate &asymp;750/150 (kill branch ignored &mdash; the dummy can&rsquo;t die), Thunderball 950/200, Conflagration 1500/200, and Firebreath (5 uses &times; a level-dependent belch: it hits for number(100,200) only if number(1,110) &lt; MIN(100, 50+(50&minus;dummy level)&times;3), otherwise it fizzles for number(50,100) &mdash; 0% hit at the default dummy 70, &asymp;44.5% at dummy 50, &asymp;90% at dummy 1). <b>Mage spell power</b> (PR #102): every MU damage spell cast via damage_spell() gains +1% per point of (INT+WIS) stat bonus (stat_bonus table, 0 for stats &le;18; INT assumed at the Wisdom input level, so default Wis 25 gives &times;1.20) &mdash; this scales the whole base book <i>except</i> Death Spray, Disintegrate, Conflagration and Firebreath, which deal damage through plain damage() / an enchantment (magic.c:117, 2447, 2182; enchant.c:186-197) and so stay unscaled &mdash; plus Frostbolt for both subclasses. <b>Meteor</b> (PR #105) is now number(20,50) + full DAMROLL and receives the normal Mage spell power &mdash; the hardcoded &times;1.0 exception was removed. <b>Frostbolt</b> (350/50) is now a base-Mage spell at level 45, so the Enchanter has it too. The Archmage ranks spells by damage per mana and always picks Meteor: <b>Meteor twice per round</b> as far as mana allows; <b>Arcane Surge</b> (Archmage SC1, PR #102 commit 8; renamed from War Caster in PR #105) adds (10+WIS bonus)&times;5 = +100 mana per 60s tick while in combat with the opponent in the room (always true vs the dummy), so its effective regen is Mana_Regen+100; the new level-42 Mage passive <b>War Caster</b> (PR #105) lets Mages cast any spell while fighting regardless of its minimum position &mdash; no damage effect vs the dummy (every model spell is already cast in combat), it just removes the standing-only friction for e.g. Familiar and Power of Devotion; <b>Distortion</b> (Archmage SC5): while the dummy carries it (30 mana, 2 ticks = 40 rounds, recast on expiry, only castable while Sphere is up), magical damage that fails its Sphere breakthrough takes 50% instead of 0 (fight.c:2114-2117) &mdash; modeled group-wide like Dragonfire: an Archmage in the group is assumed to keep it up for the whole fight, halving the blocked part of every member&rsquo;s Sphere factor; the Enchanter also quickens (level-50 passive) and tops up with its best affordable spell between Conflagrations. The Enchanter&rsquo;s PR #102 SC kit adds <b>Magic Weapon</b> (SC2, 80 mana, self-only +10+2&times;INT bonus damroll for 70+WIS bonus rounds; its OLC weapon-attack proc &mdash; chance(10+2&times;WIS bonus) per mob-act &mdash; is excluded, no specific weapon in the model) and <b>Familiar</b> (SC3, 80 mana, one of three forms for 40+INT+WIS bonus rounds): Sword strikes for max(1,damroll) magical damage per round (PR #105: the damroll is snapshotted at cast time), Homunculus has a number(5,max(5,5+WIS bonus))% chance each round to restore 5&ndash;20 mana to the group and deal 50&times;(INT bonus+5) magical damage &mdash; on a miss it instead grants the Enchanter 1&ndash;3 mana (PR #105 rework; all of these mana effects are excluded like Arcane Surge, and its old +25/tick regen was removed), Sentinel only absorbs incoming damage; both strikes are direct <span style="font-family:monospace">damage()</span> calls, so only Sphere blocks them &mdash; the model takes the better of Sword/Homunculus per round. Its old SC3 Engage is gone. Mirror Image (SC1), Disrupt Sanctuary (SC4), Greater Elemental/Tether/Binding Mastery (SC5) and the Sentinel familiar form are defensive/utility summons and are excluded, as are the Archmage&rsquo;s Arcane Surge (SC1 mana-regen passive, formerly War Caster) and Twinspell (SC3, needs a second hostile &mdash; 0 vs a single dummy).
+  Target is a standing, full-HP dummy: every attack has a <b>5% chance to miss</b> (95% hit rate; a miss stops the multi-strike chain), no saving throws (the dummy never saves).
+  Stunning skills (Pummel, Backfist, Tigerkick, Headbutt, Smite) leave the target STUNNED so the next attack deals <b>&times;2</b> damage (Iron Fist Punch &times;1.55 expected: 67% sitting &times;1.333 + 33% stun &times;2); Bash sets it resting (&times;1.5); Batter sets it sitting (&times;1.333); Clobber averages &times;2.21 over its random victim states (25% MW &times;2.5 + 25% incap &times;2.333 + 50% stun &times;2); the Cavalier&rsquo;s steed trample hits the stunned victim at &times;2 then &mdash; because stack_position escalates a resting/sitting knockdown placed on an already-stunned victim all the way to INCAPACITATED (fight.c:2956) &mdash; leaves it incapacitated (&times;2.333 next attack) for both Pummel and Smite.
+  Aid (Chanter SC4) is cast on the whole group: +10% of all damage to all 5 members for 5 ticks (100 rounds) &mdash; it is an attacker-side ENCH_APPLY_DMG_PCT enchantment read by apply_dmg_bonus on every damage() call (fight.c:1586-1601, 1628-1631), <b>outside</b> the IS_WEAPON_ATTACK gate (fight.c:1901), so it multiplies weapons, skills, spells, songs and procs alike (unlike Fury/Rage/War Chant/Showmanship, which stay weapon-only). War Chant &times;1.2 (dummy isn't war-chantered), Magic Armament +2d5, Might +3 damroll 20 ticks, Power of Devotion +3 damroll 12 ticks (Cavalier SC4; strictly outclassed by Might), Righteousness +1d4 10 ticks, Rage &times;1.5 all damage 5 ticks (cast as soon as affordable) and also applies Blood Lust for the same duration &mdash; after each round&rsquo;s combat chance(20 [+5 Defiler SC5 Bathed in Blood]) of a bite dealing 50% &times; (60+2&times;STR_BONUS) physical + 25% &times; (40+2&times;INT_BONUS) magical, both &times;1.5 under Rage and buffed by Aid/Dragonfire (PR #102 added the stat bonuses, was flat 60/40/20; Desecrate&rsquo;s &times;1.25 bite multiplier is excluded with Desecrate), Frenzy &times;1.5 weapon damage, Tranquility is now the Inner Peace enchantment (PR #102: ignores BLIND, bonus in-combat mana regen cap &mdash; no longer +3 hit/dam, so it contributes no damage), Mystic Swiftness 4 ticks (both Ninja subclasses), Blade Dance deals lround(350 &times; spell power) + one full basic attack and refreshes Bladesinging (+40 damroll) for 10 rounds (spell power = class_spell_multiplier, PR #102: Bards gain +1% per point of (INT+CON+WIS)/2 stat bonus from the new stat_bonus table, which is 0 for stats &le;18; INT/CON are assumed at the Wisdom input level, so default Wis 25 gives &times;1.15), and both Bard subclasses learn the <b>two base damage songs</b> available to every Bard (song_parser.c song_data, subclass 0): <b>Color Spray</b> (&lsquo;dangerous&rsquo;/&lsquo;purple rain&rsquo;, level 17, 25 mana: number(35,100)+25 = 92.5 avg, DAM_MAGICAL) and <b>Lethal Fire</b> (&lsquo;a view to a kill&rsquo;/&lsquo;ring of fire&rsquo;, level 28, 50 mana: number(180,230)+25 = 230 avg, DAM_FIRE) &mdash; both via damage_spell() (Bard spell power), Sphere-blocked, 1-round singing lag (WAIT_STATE), re-singable every round (mana is the only gate); they give the <b>Chanter its first spell damage</b> (sung on the rounds War Chant/Aid are up or unaffordable) and the Bladesinger a mana fallback below Blade Dance&rsquo;s 80. Every mana-costing song refreshes <b>Bladesinging</b> (Bladesinger SC3+, overwrite): +max(1, song mana/2) damroll for 10 rounds &mdash; Blade Dance +40, Lethal Fire +25, Color Spray +12. Songs are not weapon attacks (IS_WEAPON_ATTACK covers only attack_type 150&ndash;161), so War Chant/Showmanship/Fury/Rage do not boost them &mdash; only Blade Dance&rsquo;s follow-up hit() strike does; Blade Dance itself can be re-sung every round (its old 10-round self-lockout was a modeling artifact, now removed), each Shadow Wraith shadow lasts 10 ticks (200 rounds) and adds one extra basic attack per round at expected <b>25/48 of full damage</b> (each shadow hit deals dmg/number(1,4), PR #102 bugfix &mdash; previously it dealt full damage) <b>only if the main attack lands</b>; Dusk Requiem deals lround(350 &times; spell power) per current shadow and consumes one shadow, so it is only cast when that burst exceeds the lost shadow damage (i.e. near the end of the run). <b>Mimicry</b> (Bladesinger SC5, char_spec.c:501-936): after each round&rsquo;s combat, chance number(1,1500) &minus; dex_app&times;5 &le; 100 (&asymp;10% at default Dex), the Bladesinger picks a <b>random group member</b> and spoofs their class&rsquo;s signature move &mdash; Nomad: Disembowel 7.5&times;damroll; Magic-User: Thunderball 950 (ignores Sphere); Cleric: Bash 25.5 + hit on the sitting dummy (&times;1.333); Thief: Circle 5&times;damroll + Twist 250; Warrior: Punch 100 + quad on the sitting dummy; Ninja: Kick 100 + Pummel (stun) + dual on the stunned dummy (&times;2) + Divine Wind 300 (ignores Sphere); Paladin: Pummel (stun) + hit &times;2; Anti-Paladin: Pummel (stun) + Hidden Blade 100 + hit &times;2; Bard: dual, then the thrown bard lands mortally-wounded and its two hits deal &times;2.5; Commando: Pummel (stun) + triple on the stunned dummy + Electric Shock 475 (ignores Sphere). All spoofed parts use direct damage() (no breakthrough check, not dodgeable) except the perform_hit strikes (dodgeable); the mimicked position carries into the Bladesinger&rsquo;s next basic attack (mimicry runs post-hit, so it overrides the round&rsquo;s skill position); solo there is no mimicee, so Mimicry never fires.
+  Buffs don&rsquo;t stack: Aid, War Chant and Divine Hammer can only be recast after they expire. The Templar casts base Cleric damage spells between Divine Hammers (Flamestrike 110/25 mana, Harm 125/35, Searing Orb 125/60, Super Harm 600/100, Earthquake 54.5/15; Templar SC1 Conviction makes Harm and Super Harm unsaveable) and saves up mana for Divine Hammer (200) instead of spending it on cheaper spells. <b>The Druid learns the same five base Cleric damage spells</b> (it is CLASS_CLERIC and spell id &le; 165 bypasses the subclass gate, subclass.c:50) but has no Divine Hammer to save for, so it spends its mana on them freely. <b>Cleric spell power</b> (PR #102 commit 8): Flamestrike/Harm/Super Harm go through damage_spell() and gain +1% per point of INT bonus stat bonus (&times;1.10 at default); Searing Orb and Earthquake use plain damage() and stay unscaled; the Judgement Strike&rsquo;s 900 at Divine Hammer expiry now also goes through damage_spell() (+1% per INT bonus point). <b>Anti-Paladin spell power</b> (PR #102): Wither&rsquo;s initial burst and Dusk Requiem now go through damage_spell() and gain +1% per point of (INT+CON)/2 stat bonus (stat_bonus table, 0 for stats &le;18; INT/CON assumed at the Wisdom input level, so default Wis 25 gives &times;1.10); Wither&rsquo;s four 75-damage pulses use plain damage() and stay unscaled. <b>The Anti-Paladin is also a caster class</b> (do_cast only gates alignment), so at level 50 both subclasses learn the base AP damage spells (HELP &quot;ANTI-PALADIN SPELLS&quot;): Magic Missile, Chill Touch, Lightning Bolt, Fireball, Iceball and Vampiric Touch (all damage_spell() &rarr; AP spell power) plus Hell Fire (250 vs a non-evil target via plain damage(), magic.c:99, unscaled); Energy Drain / Power Word Kill / Evil Word / Poison and the control spells are excluded. <b>Commando changes</b> (PR #102): Tremor is now a base Commando spell at level 40 (both subclasses; flat 400, plain damage(), unscaled; it also sets the dummy resting &rarr; &times;1.5 on the caster&rsquo;s next basic attack until update_pos() stands it back up); Devastation&rsquo;s 1000 goes through damage_spell() (+1% per INT bonus point, assumed at the Wisdom input level), is followed by one full basic attack with dual/triple, and applies <b>Exposed</b> (automatic invul breakthrough) for 10 + INT bonus rounds; Incendiary Cloud was reworked: initial burst 500 via damage_spell() (&times;2 if the target is already affected, so it is recast while active as mana allows) plus 10 rounds &times; (150 + 5 &times; INT bonus) via plain damage() (unscaled); Rimefang stays flat number(5,7)&times;level (plain damage(), unscaled; its no-save paralyze is irrelevant vs a passive dummy); <b>Rush</b> is a base Commando spell at level 50 (both subclasses, spell id 151 &le; 165 so no subclass gate): 100 mana, self-only, +5 damroll for 3 ticks (magic.c:2676) and while active the dual/triple multi-strike checks drop from 298/283 to 174/202 (fight.c:3843/3900, like the Gladiator&rsquo;s Hostile toggle) &mdash; modeled as a buff with the +5 damroll applied dynamically and the expected multi-strike coverage fraction min(1, floor(11&times;Mana_Regen/100)&times;60/200) baked into the expected hit count (100 mana per 60-round buff vs 11 ticks of total mana, recast on expiry as far as mana allows). <b>The Commando is also a caster class</b> (do_cast only blocks Warrior/Thief/Nomad), so at level 50 both subclasses learn the full base Commando damage book (HELP &quot;COMMANDO SPELLS&quot;): Magic Missile, Chill Touch, Burning Hands, Shocking Grasp, Earthquake, Lightning Bolt, Color Spray, Harm, Fireball, Iceball, Death Spray, Lethal Fire, Disintegrate, Electric Shock and Vampiric Touch &mdash; the damage_spell() entries gain the Commando INT-bonus spell power while Earthquake/Death Spray/Disintegrate use plain damage() and stay unscaled (Call Lightning needs rain; the rest are utility/defensive). <b>Paladin</b> (PR #102 commit 8): Wrath of God&rsquo;s 600 goes through damage_spell() (+1% per point of (WIS+CON)/2 stat bonus, &times;1.10 at default). Both subclasses also learn the base Paladin damage spells (HELP &quot;PALADIN SPELLS&quot;, id &le; 165): <b>Flamestrike</b> (number(50,120)+level/2, DAM_FIRE) and <b>Super Harm</b> (flat 600, DAM_MAGICAL), both via damage_spell() &rarr; Paladin spell power and Sphere-blocked; Super Harm is identical to Wrath of God vs the never-saving dummy, so the Cavalier keeps casting Wrath of God and Flamestrike is the low-mana fallback (Holy Word only hits good-aligned victims &mdash; 0 vs the neutral dummy).
   Characters start with <b>one tick of mana regen</b> (the Mana_Regen input; cap 1000) and gain Mana_Regen every 60s. Skill success uses the source formulas
   (e.g. <span style="font-family:monospace">number(1,137) &minus; DEX_APP &le; learned</span>) with the Skills/Dexterity/Wisdom inputs;
-  expected values are used instead of random rolls so results are stable. Crits: Nomads 20% + 2%/Dex over 18 (+10 Awareness, +10 Berserk), Ronin Sento Kata 20%; crits double weapon damage only.
-  Multi-strikes use the DUAL/TRIPLE/QUAD skill checks (Skills input) with Juggernaut (Warlord SC4) and Hostile (Gladiator SC5) toggles; Ninja always gets a 2nd hit.
+  expected values are used instead of random rolls so results are stable. Crits (Nomads only, fight.c:2969-2986): base <b>20% + 2% per DEX_BONUS</b> (the stat-bonus table &mdash; Dex 19&rsquo;rarr;+2% up to Dex 25&rsquo;rarr;+20%); the Ranger adds Berserk (+10%, checkbox) &mdash; Awareness no longer grants +10% (PR #102 minor balance tweaks removed it; its remaining effect, a preemptive hit vs attacking mobs, is irrelevant to a passive dummy), the Trapper gets no additions; Ronin Sento Kata 20%; crits double weapon damage only.
+  Multi-strikes use the DUAL/TRIPLE/QUAD skill checks (Skills input); the Gladiator&rsquo;s Hostile toggle lowers the checks (174/202/192 vs the standard 298/283/269) and a Commando&rsquo;s active Rush lowers dual/triple to 174/202 while it lasts (fight.c:3843/3900) &mdash; Juggernaut (Warlord SC4) no longer alters them (PR #102 commit 7 removed its bonus); it is now reflect-only: <b>Juggernaut reflect</b> (Warlord SC4) &mdash; when hit by a weapon attack (the dummy&rsquo;s misses proc it too &mdash; there is no damage&gt;0 check &mdash; and Sphere does not block the physical damage sent back), chance 20%+DEX_BONUS (PR #105; was +DEX_APP/2) to reflect MIN(MAX(0,(100&minus;AC)/4),100) &mdash; modeled through the <b>Dummy attacks back</b> input (default 65 damage/round; the reflect size depends on the Warlord&rsquo;s AC, not on the hit&rsquo;s damage), with the Warlord assumed to wear plate giving AC &minus;300 &rarr; the full 100 damage per proc, scaled by the damage-taken bonuses sitting on the dummy (Aid/Dragonfire) and proccing every round independent of the Warlord&rsquo;s own action. <b>Shield Bash</b> (Warlord SC2, PR #105): with an armor-type shield equipped (checkbox, assumes a 30-AC shield), every successful punch on a target not fighting the Warlord has a chance(50+DEX_BONUS) to slam it for shield AC (capped at 30) &times; (5 + STR_BONUS/2), invul-blocked like Bash (breakthrough SKILL_BASH). The dummy takes its opponent from the first attack that touches it (damage() &rarr; set_fighting, fight.c:1823), and the bash check (act.offensive.c do_punch) runs after the punch&rsquo;s own damage, so a Warlord punching a dummy he is engaged with never bashes: a solo Warlord is always tanking his dummy (no bash at all), and in a group the bash only counts when the Warlord is not the first member (the dummy fights the first member). The parry-triggered bash and its 33% knockdown never fire because the dummy never attacks. Ninja always gets a 2nd hit. <b>Ninja changes</b> (PR #102): Ronin Backfist damage is now max(50, damroll) (was level&times;number(150,175)/100, avg 1.625) so it scales with weapon damage; Mystic Tigerkick is split into a magical portion (3&times;flat WIS, DAM_MAGICAL &rarr; Sphere-blocked) that lands first on a successful check, plus a physical portion (3&times;flat STR &mdash; STR assumed at the Wisdom input level) + stun gated by BT_INVUL; Divine Wind gains Ninja spell power (+1% per point of (WIS+CON)/2 stat bonus, &times;1.10 at default); <b>Assault</b> is a base Ninja (both subclasses) and Commando skill: number(1,151)&minus;dex_app check (act.offensive.c:772), weapon damage &times; assault_mult[50]=7 (constants.c:1879, fight.c:3656), invul-blocked (fight.c:3644) and dodgeable like Lunge, 3-round lag; the &minus;5 in-combat check bonus and Blur don&rsquo;t apply vs a passive dummy, and the Mercenary opens each fight with it (once per fresh dummy). The Ninjas fight with their <b>signature skills</b>: the Ronin takes Banzai whenever mana allows (number(200,300) avg 250 flat + a second pDex check for one full basic-attack round; half mana back on failure) and Backfist otherwise, while the Mystic casts Divine Wind &mdash; a base-Ninja spell for both subclasses (subclass.c:44), previously missing from the Mystic&rsquo;s kit &mdash; whenever affordable and Tigerkick otherwise (magical 3&times;WIS is Sphere-blocked, physical 3&times;STR + stun Invul-gated); Assault stays in both kits but is not part of their dummy-fight rotation, so it is never used. <b>Mystic Swiftness</b> (spell id 154 &le; 165, min_level_ninja 50) is carried by <b>both</b> Ninja subclasses as a bonus-attack buff (chance(50+dex_app&times;2.5) extra hit after the 2nd, fight.c:3957); <b>Wind Slash</b> (id 165, Ninja 30; number(140,180)+level/2 via plain damage(), Sphere-blocked) likewise sits in both kits but is never optimal against the Banzai/Divine Wind rotation, so like Assault it is left out.
   Clerics and Bards are assumed under Haste: chance(30 + DEX_APP) of an extra basic attack each round (a missed haste attack stops the chain).
-  Passive toggles assumed on: Fury (both Paladins &times;2.5 weapon damage), Berserk, Frenzy (&times;1.5), Awareness, Hostile, Vehemence, Trusty Steed, Dragon form (Druid). A pummel'd/stunned victim takes &times;2 on the next hit (&times;5 total with Fury). Smite's steed trample is an extra basic attack at &times;2 on the stunned victim and leaves it resting. Snipe never fires vs a full-HP target.
-  Excluded (no corpse / defensive / no dummy interaction): Trophy, Wall of Thorns, Desecrate, Blade Barrier, Blackmantle, Orb, Fortification, Evasion, Defend, Riposte, Feint, Camaraderie, heals.
+  Passive toggles assumed on: Fury (both Paladins &times;2.5 weapon damage), Frenzy (stack-based extra hits, see below), Hostile, Dirty Tricks (Rogue), Vehemence, Trusty Steed, Dragon form (Druid); the Ranger&rsquo;s <b>Berserk</b> is a checkbox (on by default): without it the Ranger makes a single attack, with it they gain dual-wield AFF_DUAL and +10% crit chance; Shadowstep (Defiler SC4) is a &times;2.0 bonus weapon hit every round with chance number(1,450) &minus; dex_app&times;5 (&asymp;39% at defaults, char_spec.c:245-301); PR #105 Bathed in Blood also makes Shadowstep steal life while blood is in the room (heal 50%+2%&times;INT_BONUS of damage dealt) and reduces the Defiler&rsquo;s incoming damage 5% per blood stack (max 30%) &mdash; both defensive, excluded; Dragonfire engulfs the target (+2% damage taken per stack, 3 max stacks, subclass.skills.c:2489; the victim-side enchantment is applied to every damage() call outside the weapon gate, fight.c:1962-1969) so with a Druid in the group <b>all members deal +6% damage of every kind</b> (weapons, skills, spells, procs) for the whole fight. A pummel'd/stunned victim takes &times;2 on the next hit (&times;5 total with Fury). The Cavalier&rsquo;s steed trample (Pummel/Smite) hits the stunned victim at &times;2, then stack_position escalates the resting/sitting knockdown placed on the still-stunned victim to INCAPACITATED, leaving it &times;2.333 (fight.c:2956). Snipe never fires vs a full-HP target. Disembowel (Nomad base, level 40+; <b>removed from the Warrior class in PR #102</b>) only lands while the victim is below 30% HP (act.offensive.c:1933), modeled here as usable in the <b>last 20% of each fight</b>: number(5,10) &rarr; avg 7.5 &times; weapon damage, same dex check, 3-round lag. <b>Frenzy (Trapper SC5, PR #105 rework)</b> no longer grants &times;1.5 weapon damage, AFF_DUAL or the chance(10+dex_app) extra hit, and needs no skill roll to start (do_frenzy, subclass.skills.c:1700); it attaches a fatigue enchantment ticking on PULSE_MOBILE (10s mob-acts). While the Frenzy affect is up, each stack gives an independent (40 + DEX_BONUS)% chance of one extra dhit &mdash; all stacks roll in the same round and every success fires a full dhit (fight.c:3876-3887). Stacks ramp 1&rarr;S over S mob-acts, and reaching S counts as the <b>first</b> of the 3 peak holds (FRENZY_PEAK_HOLD_MOBACTS), so the affect is up for S+2 mob-acts; then fatigue ends all bonuses and stacks bleed off one per mob-act &mdash; a full cycle of 2S+3 mob-acts with stack-sum S(S+1)/2 + 2S, i.e. expected p_stack&middot;(S(S+1)/2 + 2S)/(2S+3) extra hits per round in steady state, where S = MIN(10, (true_max &minus; max(2&times;wimpy, 10% true_max))/step) with step a CON-scaled 8.0&rarr;3.0% of true max HP (frenzy_stack_pct_by_con) &mdash; at the FRENZY_MAX_STACKS=10 cap for any wimpy &le;10% of max HP, so S is assumed <b>10</b> (HP/wimpy not tracked); the in-combat re-cast costs 1 round of lag per cycle, assumed to fit an idle skill-lag round. <b>Traps (Trapper)</b>: Poison Dart (SC2) and Binding Snare (SC4) are assumed always placed (10 mana + 1-round lag fits skill-lag idle rounds; the number(1,101) trap roll is assumed to succeed at default skills) and trigger on the dummy&rsquo;s mob-acts &mdash; the dart (chance level+DEX_BONUS per 10s tick) poisons it for 10+WIS_BONUS rounds at hit_gain/3 per round (&asymp;28/3: a fighting level-50 Nomad at peak age has hit_gain (22+6)&times;2&divide;3+10 = 28 &mdash; graf 22 + class 6, &times;2 base multiplier, &divide;3 in combat, +10 at level 50 &mdash; no gear/rank regen), re-triggering on each fresh dummy; the snare (chance level+2&times;DEX_BONUS per 10s tick &mdash; fixed from WIS_BONUS by 33f0ae6) applies Exposed / Confusion / Sluggishness for 5+WIS_BONUS rounds with &frac13; chance each &mdash; <b>Exposed</b> gives automatic invulnerability breakthrough and <b>Sluggishness</b> cuts the dummy&rsquo;s dodge by 20% relative, both blended over the fraction of rounds covered (Confusion is irrelevant vs a passive dummy) &mdash; and PR #105 adds a bite: number(100,200) avg 150 non-lethal damage to the dummy on every trigger (DAM_NO_BLOCK_NO_FLEE, so Sphere/Invul don&rsquo;t block it). The dart DoT, the snare bite and the Rogue&rsquo;s Gaping Wound bleed are all the dummy&rsquo;s <b>own self-damage</b> (damage(ch, ch/victim, ...) with the NPC dummy as the attacker), and damage() reads the attacker&rsquo;s Aid only under IS_MORTAL(ch) (fight.c:1628-1631) &mdash; so the Aid SONG_AID places on the dummy never scales them; only the victim-side Dragonfire (+6%) does. <b>Debilitate (Mystic SC1, PR #102)</b> is likewise a group-level Exposed window: 20 mana + 1-round lag per cast, each exposing the dummy for 5+WIS_BONUS/2 rounds; the Mystic re-casts it as the window expires, so the covered fraction is min(1, Mana_Regen&times;(5+WIS_BONUS/2)/400) (&asymp; fully covered at defaults), blended with the snare&rsquo;s via the union 1&minus;(1&minus;snare)(1&minus;debilitate). Its +50 target armor and (removed) &minus;hitroll have no effect in this model.
+  Excluded (defensive / no dummy interaction): Wall of Thorns, Desecrate, Blade Barrier, Blackmantle, Orb, Fortification, Evasion, Defend, Riposte, Iron Skin (Mercenary SC1: -30 AC, +30 AC cap and 10%+ dmg reduction vs the attacker), Cloud of Confusion (Mercenary SC3: -hitroll on attacking targets), Feint, Camaraderie, heals, the non-damage bard songs (Rally +5 hitroll, Luck, Respite wait-state reset, Taunt&rsquo;s &minus;damroll/10 debuff on the victim, the Haste song that underpins the hasted Cleric/Bard assumption above, Group Summon); <b>PR #102 mage/ninja</b>: Mirror Image, Disrupt Sanctuary, Greater Elemental/Tether/Binding Mastery and the Familiar&rsquo;s Sentinel form (Enchanter SC1&ndash;SC5 defensive/utility spells and summons; the Sentinel only absorbs incoming damage, Disrupt Sanctuary has nothing to disrupt on a dummy without Sanctuary, and the Greater Elemental is a charmed fighter the model doesn&rsquo;t simulate as an extra attacker), Twinspell (Archmage SC3 &mdash; needs a second hostile, 0 vs a single dummy), Passdoor (teleport) and the Homunculus familiar&rsquo;s mana effects (PR #105: group restore 5&ndash;20 on a proc, 1&ndash;3 to the Enchanter on a miss; its old +25/tick regen was removed &mdash; mana effects don&rsquo;t change damage directly; Arcane Surge is modeled as extra in-combat mana regen for the Archmage, see above), Debilitate&rsquo;s +50 target armor (AC not modeled; its Exposed window is modeled group-level, see above) and Inner Peace (Mystic regen enchantment); Energy Drain (~5 dmg), Power Word Kill (0 vs a level-50 target), Call Lightning (needs outdoors + rain), Holy Word / Evil Word / Dispel Evil / Dispel Good (only hit good/evil-aligned victims &mdash; 0 vs a neutral dummy) and Poison (STR debuff on a passive target). Ronin SC3 Combat Zen is already implicit: with only dual-wield, a miss no longer breaking the chain raises expected landed hits to 2p = 1.9, exactly what the flat 2-hit model with the global 5% miss yields.
+   <b>Training dummy buffs</b> (applied in the chosen % of fights; results blend buffed/unbuffed expectations): <b>Dodge</b> &mdash; a mobile with AFF_DODGE has a 20% chance to fully dodge each attack routed through perform_hit (try_avoidance, fight.c:3062-3079); the dummy is always standing/passive so it applies to basic weapon strikes and Circle/Ambush/Flank/Lunge/Smite/Zeal/Banzai&rsquo;s extra hit, but not to Backstab (explicitly excluded, fight.c:3282) nor to skills that call damage() directly. <b>Invulnerability</b> &mdash; blocked skills land only if the attacker breaks through: number(1,100) &le; 50 + (attacker level &minus; dummy level) + class mod (utility.c:894-937), e.g. at dummy level 70 a Warrior has 40% and a Magic-User 20%. Blocked: Ambush, Flank, Assault, Pummel, Bash, Punch, Shield Bash, Kick, Tigerkick, Batter, Headbutt, Trusty Steed, and Anti-Paladin Backstab (Lunge is no longer blocked &mdash; it applies <b>Exposed</b> to the target for 2 rounds before its own check, so it always breaks through); additionally all physical hits under 20 damage are zeroed while AFF_INVUL is up (fight.c:2018), which kills Pummel&rsquo;s base 10 and low Bash rolls &mdash; Exposed does not lift this rule. <b>Exempt skills</b>: Backfist, Banzai, Smite, Zeal, Clobber, Disembowel, Twist (no BT_INVUL check in source) plus Thief Backstab and Circle &mdash; Cunning (Thief 50+, toggle assumed on) always breaks through invulnerability on those two for a 20-man cost (PR #105; was 10, utility.c:951-962) &mdash; and all basic weapon attacks. <b>Sphere</b> &mdash; blocks all magical damage (fight.c:2116), i.e. every spell in the model (incl. Judgement Strike, Blade Dance&rsquo;s spell-power-scaled sound dmg, Withers pulses, Dusk Requiem) unless breakthrough succeeds; with an Archmage in the group, <b>Distortion</b> (SC5) lets the sphere-blocked magical damage through at 50% instead of 0 (fight.c:2114-2117); <b>Dragonfire is exempt</b>.
+</div>
+
+<div class="assumptions panel">
+  <b>Skills that bypass Invulnerability</b> (no <span style="font-family:monospace">BT_INVUL</span> breakthrough check in ronin/src &mdash; full damage even when the dummy is invulnerable; only the &lt;20 physical-damage rule, fight.c:2018, still applies):
+  <ul>
+    <li><b>Basic weapon attacks</b> (all classes) &mdash; perform_hit&rsquo;s default path has no breakthrough check (fight.c:3630-3650); level-50 weapon damage is always &ge;20 so the &lt;20 rule never triggers</li>
+    <li><b>Backstab</b> (Thief: Rogue/Bandit) &mdash; has a BT_INVUL check (fight.c:3462), but Cunning (Thief 50+, toggle assumed on) always rescues a failed roll for a 20-man cost (PR #105; was 10, utility.c:951-962)</li>
+    <li><b>Circle</b> (Thief: Rogue/Bandit) &mdash; has a BT_INVUL check (fight.c:3490), but Cunning always rescues a failed roll for a 20-man cost (PR #105; was 10, utility.c:951-962)</li>
+    <li><b>Twist</b> (Rogue, part of Circle) &mdash; direct damage() call with no check of its own (fight.c:3524-3534); fires only after a successful circle, which Cunning guarantees for Thieves</li>
+    <li><b>Backfist</b> (Ronin) &mdash; direct damage() call, no breakthrough check (subclass.skills.c:268-296)</li>
+    <li><b>Banzai</b> (Ronin) &mdash; main strike number(200,300) is a direct damage() call with no check (subclass.skills.c:1357); the extra hit is a regular weapon attack</li>
+    <li><b>Smite</b> (Cavalier) &mdash; routed through hit() with no BT_INVUL check (subclass.skills.c:805); the steed trample portion has its own check and stays gated (subclass.skills.c:814)</li>
+    <li><b>Zeal</b> (Crusader) &mdash; routed through hit() with no BT_INVUL check (subclass.skills.c:1000)</li>
+    <li><b>Clobber</b> (Legionnaire) &mdash; direct damage() call, no breakthrough check (subclass.skills.c:1878)</li>
+    <li><b>Lunge</b> (Legionnaire) &mdash; has a BT_INVUL check, but applies Exposed to the target for 2 rounds immediately before it, which guarantees the breakthrough (fight.c:3661); the Exposed window also auto-breaks invul for Pummel/Kick/Bash in the following rounds</li>
+    <li><b>Disembowel</b> (Ranger/Trapper) &mdash; direct damage() call, no breakthrough check (act.offensive.c:1951); removed from the Warrior class in PR #102</li>
+  </ul>
+</div>
+
+<div class="assumptions panel">
+  <b>Abilities that bypass Sphere</b> (Sphere zeroes all magical damage, fight.c:2116 &mdash; everything below is either explicitly exempt or deals physical damage):
+  <ul>
+    <li><b>Dragonfire</b> (Druid SC5 dragon breath) &mdash; the one spell Sphere does not block</li>
+    <li><b>Divine Hammer&rsquo;s extra basic attack</b> (Templar) &mdash; a physical weapon attack each round; only the Judgement Strike at expiry (900 &times; Cleric spell power, now via damage_spell(), PR #102 commit 8) is magical and gets blocked (subclass.spells.c:2278)</li>
+    <li><b>Blade Dance&rsquo;s basic attack</b> (Bladesinger) &mdash; the hit() weapon strike passes; only the spell-power-scaled sound-damage portion is magical and gets blocked (song_parser.c, PR #102)</li>
+  </ul>
 </div>
 
 <script>
@@ -110,6 +159,16 @@ const HIT_CHANCE = 0.95;     // 5% chance to miss on every attack
 const DEX_APP_TABLE = [[3,0],[5,0],[8,0],[13,0],[14,0],[15,0],[16,0],[17,0],[18,0],[19,1],[20,2],[21,3],[22,4],[23,6],[24,8],[25,10]];
 // wis_app[].bonus (constants.c:2062-2089)
 const WIS_BONUS_TABLE = [[3,0],[13,0],[14,1],[15,2],[16,3],[17,4],[18,5],[19,6],[20,6],[21,7],[22,7],[23,8],[24,9],[25,10]];
+// stat_bonus[] (constants.c, PR #102): 0 for stats <= 18, then mirrors dex_app.prac_bonus for 19-25
+const STAT_BONUS_TABLE = [[3,0],[19,1],[20,2],[21,3],[22,4],[23,6],[24,8],[25,10]];
+
+// breakthrough() class modifiers [sphere, invul] (utility.c:896-937);
+// success when number(1,100) <= 50 + (attacker level - dummy level) + mod (utility.c:894)
+const BT_MODS = {
+  "Cleric": [5, -5], "Magic-User": [10, -10], "Warrior": [-10, 10], "Nomad": [-10, 10],
+  "Thief": [-10, 10], "Ninja": [0, 5], "Anti-Paladin": [5, 5], "Paladin": [0, 5],
+  "Bard": [5, 0], "Commando": [5, 5],
+};
 
 function tableLookup(table, v) {
   if (v <= table[0][0]) return table[0][1];
@@ -117,6 +176,86 @@ function tableLookup(table, v) {
   for (const [k, val] of table) if (v >= k) out = val; else break;
   return out;
 }
+
+// Base MU damage spells: learnable by BOTH Enchanter and Archmage at level 50 (spell id <= 165 bypasses the subclass gate, subclass.c:50). Dummy never saves -> full damage.
+// noPower: the spell deals damage through plain damage() instead of damage_spell(), so it does NOT receive the Mage class spell power (spells.c:203-220 only scales damage_spell()).
+const MU_BASE_SPELLS = [
+  { id: "magicmissile", name: "Magic Missile", mana: 5, dmg: 32.5 },    // number(5,10)+25, damage_spell
+  { id: "burninghands", name: "Burning Hands", mana: 17, dmg: 57.5 /*PATCH#8 was 55*/ },     // number(15,50)+25, damage_spell
+  { id: "chilltouch", name: "Chill Touch", mana: 15, dmg: 50 /*PATCH#8 was 45*/ },         // number(10,40)+25, no save, damage_spell
+  { id: "shockinggrasp", name: "Shocking Grasp", mana: 19, dmg: 75 },   // number(20,80)+25, damage_spell
+  { id: "lightningbolt", name: "Lightning Bolt", mana: 20, dmg: 100 /*PATCH#8 was 95*/ },   // number(30,120)+25, damage_spell
+  { id: "colorspray", name: "Color Spray", mana: 23, dmg: 92.5 /*PATCH#8 was 87.5*/ },       // number(35,100)+25, damage_spell
+  { id: "fireball", name: "Fireball", mana: 25, dmg: 135 },             // MU15: number(80,140)+level/2, damage_spell
+  { id: "iceball", name: "Iceball", mana: 30, dmg: 155 /*PATCH#8 was 145*/ },               // number(100,160)+25, damage_spell
+  { id: "lethalfire", name: "Lethal Fire", mana: 50, dmg: 230 },        // MU24: number(180,230)+level/2, damage_spell
+  { id: "deathspray", name: "Death Spray", mana: 80, dmg: 145, noPower: true },        // AoE 120+level/2 via plain damage() (magic.c:117) -> NO spell power; hits the single dummy
+  { id: "electricshock", name: "Electric Shock", mana: 100, dmg: 475 }, // number(450,500), no save, damage_spell
+  { id: "vampirictouch", name: "Vampiric Touch", mana: 140, dmg: 450 }, // level*9, no save, damage_spell (drain heal side is unscaled, damage side scales); mana 40+2*level (spell_parser.c:269-271)
+  { id: "disintegrate", name: "Disintegrate", mana: 150, dmg: 750, noPower: true },    // non-kill branch number(10,20)*level via plain damage() (magic.c:2447) -> NO spell power; kill branch ignored (dummy can't die)
+  { id: "thunderball", name: "Thunderball", mana: 200, dmg: 950 },      // number(800,1100), no save, damage_spell
+  { id: "conflagration", name: "Conflagration", mana: 200, dmg: 1500, noPower: true }, // MU30: flat 1500 fire dmg via plain damage() (magic.c:2182) -> NO spell power, no save
+];
+// Firebreath is NOT in the book above: it is an enchantment (enchant.c:139-210) whose per-use damage goes through
+// plain damage() (no spell power) and whose hit branch depends on the caster-vs-target level difference, so each MU
+// pushes it separately with a dummyLevel-dependent expected value (see fbHit in makeChar).
+
+// Base Commando damage spells (HELP "COMMANDO SPELLS" + SPELLO min_level_commando <= 50; spell id <= 165 bypasses the
+// subclass gate, subclass.c:50): learnable by BOTH Legionnaire and Mercenary at level 50. Dummy never saves -> full damage.
+// noPower: plain damage() (no damage_spell) -> does NOT receive the Commando class spell power (INT bonus, spells.c:189-191).
+const COMMANDO_BASE_SPELLS = [
+  { id: "magicmissile", name: "Magic Missile", mana: 5, dmg: 32.5 },     // CO1: number(5,10)+25, damage_spell
+  { id: "chilltouch", name: "Chill Touch", mana: 15, dmg: 50 },          // CO2: number(10,40)+25, damage_spell
+  { id: "burninghands", name: "Burning Hands", mana: 17, dmg: 57.5 },    // CO3: number(15,50)+25, damage_spell
+  { id: "shockinggrasp", name: "Shocking Grasp", mana: 19, dmg: 75 },    // CO5: number(20,80)+25, damage_spell
+  { id: "earthquake", name: "Earthquake", mana: 15, dmg: 54.5, noPower: true },   // CO6: dice(1,8)+level via plain damage() (magic.c:236) -> NO spell power
+  { id: "lightningbolt", name: "Lightning Bolt", mana: 20, dmg: 100 },   // CO7: number(30,120)+25, damage_spell
+  { id: "colorspray", name: "Color Spray", mana: 23, dmg: 92.5 },        // CO10: number(35,100)+25, damage_spell
+  { id: "harm", name: "Harm", mana: 35, dmg: 125 },                      // CO14: 100+level/2, damage_spell
+  { id: "fireball", name: "Fireball", mana: 25, dmg: 135 },              // CO15: number(80,140)+25, damage_spell
+  { id: "iceball", name: "Iceball", mana: 30, dmg: 155 },                // CO20: number(100,160)+25, damage_spell
+  { id: "deathspray", name: "Death Spray", mana: 80, dmg: 145, noPower: true },     // CO24: 120+level/2 via plain damage() (magic.c:117) -> NO spell power
+  { id: "lethalfire", name: "Lethal Fire", mana: 50, dmg: 230 },         // CO27: number(180,230)+25, damage_spell
+  { id: "disintegrate", name: "Disintegrate", mana: 150, dmg: 750, noPower: true }, // CO28: number(10,20)*level via plain damage() (magic.c:2447) -> NO spell power; kill branch ignored (dummy can't die)
+  { id: "electricshock", name: "Electric Shock", mana: 100, dmg: 475 },  // CO29: number(450,500), damage_spell
+  { id: "vampirictouch", name: "Vampiric Touch", mana: 140, dmg: 450 },  // CO32: level*9, damage_spell; mana 40+2*level (spell_parser.c:269-271)
+];
+// Call Lightning (CO12) needs outdoors + rain -> 0 vs the indoor dummy (excluded). Word of Recall (CO19) is utility.
+// Iron Skin (CO40, Mercenary SC1), Cloud of Confusion (SC3), Riposte (SC2) are defensive; Tremor/Rimefang/Devastation/
+// Incendiary Cloud/Rush are subclass spells pushed in the Commando case below.
+
+// Base Anti-Paladin damage spells (HELP "ANTI-PALADIN SPELLS" + SPELLO min_level_anti_paladin <= 50; spell id <= 165
+// bypasses the subclass gate): learnable by BOTH Defiler and Infidel at level 50. Dummy never saves -> full damage.
+const AP_BASE_SPELLS = [
+  { id: "magicmissile", name: "Magic Missile", mana: 5, dmg: 32.5 },     // AP1: number(5,10)+25, damage_spell
+  { id: "chilltouch", name: "Chill Touch", mana: 15, dmg: 50 },          // AP3: number(10,40)+25, damage_spell
+  { id: "lightningbolt", name: "Lightning Bolt", mana: 20, dmg: 100 },   // AP12: number(30,120)+25, damage_spell
+  { id: "fireball", name: "Fireball", mana: 25, dmg: 135 },              // AP20: number(80,140)+25, damage_spell
+  { id: "iceball", name: "Iceball", mana: 30, dmg: 155 },                // AP23: number(100,160)+25, damage_spell
+  { id: "vampirictouch", name: "Vampiric Touch", mana: 140, dmg: 450 },  // AP24: level*9, damage_spell; mana 40+2*level (spell_parser.c:269-271)
+];
+// Hell Fire (AP28) is pushed separately: plain damage() (magic.c:99), 200 + level vs a non-evil target (the dummy is
+// neutral) = 250, DAM_FIRE -> sphere-blocked, NO spell power. Energy Drain (AP15) drains mana (no HP damage), Power Word
+// Kill (AP30) is 0 vs a level-50 target, Evil Word (AP26) only hits good-aligned victims (0 vs the neutral dummy), and
+// Poison/Paralysis/Hypnotize/Sleep/Fear/Curse/Blindness are control or debuffs -> all excluded from the damage model.
+
+// Base Bard damage songs (song_parser.c song_data, subclass 0 = EVERY bard; levels 17/28 <= 50): learned by BOTH
+// Bladesinger and Chanter. Singing costs the listed mana and WAIT_STATE(PULSE_VIOLENCE) = 1 round of lag
+// (song_parser.c:204-214), hits every enemy in the room (same-group excluded), and can be re-sung every round
+// (mana is the only gate). Both route through spell_color_spray/spell_lethal_fire -> damage_spell() (magic.c:167/221)
+// -> Bard class spell power ((INT+CON+WIS)/2 stat bonus points); DAM_MAGICAL/DAM_FIRE -> sphere-blocked; the dummy
+// never saves (SAVING_SPELL) -> full damage. Songs are NOT weapon attacks (IS_WEAPON_ATTACK covers only attack_type
+// 150-161 = TYPE_HIT..TYPE_SLICE, utils.h:514; spell ids 10/95 are outside it), so War Chant/Showmanship/Fury/Rage
+// do not boost them - only Blade Dance's follow-up hit() weapon strike gets those.
+const BARD_BASE_SONGS = [
+  { id: "colorspray", name: "Color Spray (song)", mana: 25, dmg: 92.5 },  // "dangerous"/"purple rain": number(35,100)+level/2, DAM_MAGICAL
+  { id: "lethalfire", name: "Lethal Fire (song)", mana: 50, dmg: 230 },   // "a view to a kill"/"ring of fire": number(180,230)+level/2, DAM_FIRE
+];
+// The other base songs deal no damage and stay out: Armor/Bless-type buffs, cures, Haste (the song behind the
+// "Clerics and Bards are assumed under Haste" assumption), detect/utility spells and Group Summon. Subclass songs
+// Respite (Chanter SC1, wait-state reset), Luck (SC3, buff), Rally (Bladesinger SC1, +5 hitroll) and Taunt (Bard
+// level 20+, -damroll/10 debuff on the victim) are likewise non-damaging; Camaraderie (Chanter SC5) is in the
+// excluded list below.
 
 // ============================ Subclass catalog (subclass.c / constants.c) ============================
 const SUBCLASSES = [
@@ -145,17 +284,37 @@ const SUBCLASSES = [
 // ============================ Character factory ============================
 function makeChar(subKey, inputs, group) {
   const M = inputs.melee, D = inputs.dexApp, W = inputs.wisBonus, L = inputs.skills;
+  const sB = tableLookup(STAT_BONUS_TABLE, inputs.wis); // PR #102 stat bonus for INT/CON/WIS (all assumed at the Wisdom input level)
   const sub = SUBCLASSES.find(s => s.key === subKey);
+  // PATCH#7: Fury scales with the PALADIN's own alignment (fight.c ~1913): >500 -> (25 - (1000-align)/100)/10 (C int division), else x2
+  const furyMult = inputs.paladinAlign > 500 ? (25 - Math.floor((1000 - inputs.paladinAlign) / 100)) / 10 : 2;
+  // Firebreath (enchant.c:177): the "tremendous belch" branch fires when number(1,110) < MIN(100, 50 + (caster level - victim level) * 3).
+  // P(number(1,110) < X) = max(0, X-1)/110. At the default dummy level 70 this is 0% (always the fizzle branch); it only reaches
+  // 44.5% at dummy level 50 and 90% at dummy level 1. Computed once from the dummyLevel input.
+  const fbHit = Math.max(0, Math.min(100, 50 + (LEVEL - inputs.dummyLevel) * 3) - 1) / 110;
   const c = {
     key: subKey, label: sub.label, cls: sub.cls,
     mana: inputs.manaRegen, maxMana: MAX_MANA, // start with one 60s tick of mana regen
     hits: HIT_CHANCE, crit: 0, dmgMult: 1,
     skills: [], spells: [], buffs: [],
-    nextSkill: 0, buffEnds: {}, // shared skill lag (WAIT_STATE on the descriptor blocks ALL commands)
+    nextSkill: 1, buffEnds: {}, // shared skill lag in rounds, fractional (decremented each round; WAIT_STATE blocks ALL commands)
     shadows: 0, maimed: false, hammer: null,
     totals: { basic: 0, skill: 0, spell: 0, passive: 0 },
     actionCounts: {},
   };
+
+  // --- training dummy buffs: active in a fraction of fights; expected values blend buffed/unbuffed ---
+  const DP = inputs.dummyPct / 100;
+  const bt = mod => Math.max(0, Math.min(100, 50 + (LEVEL - inputs.dummyLevel) + mod)) / 100; // breakthrough chance vs the dummy's level
+  const snareExp = group.traps ? group.traps.exposedFrac : 0;   // Binding Snare (Trapper SC4): Exposed -> automatic invul breakthrough while active
+  const debilExp = group.debilExposedFrac || 0;                 // Debilitate (Mystic SC1, PR #102): group-level Exposed window on the dummy
+  const exposedFrac = 1 - (1 - snareExp) * (1 - debilExp);      // union of exposure sources: fraction of all rounds the dummy is Exposed
+  const snareSlg = group.traps ? group.traps.sluggishFrac : 0;  // Binding Snare: Sluggishness -> dummy dodge x0.8 relative (fight.c try_avoidance)
+  c.dodgeF = inputs.dummyDodge ? 1 - DP * (0.2 - 0.04 * snareSlg) : 1; // mobile dodge: 20% full avoidance per perform_hit attack (fight.c:3072); Sluggishness cuts it to 16% while active
+  c.invulF = inputs.dummyInvul ? 1 - DP * (1 - bt(BT_MODS[sub.cls][1])) * (1 - exposedFrac) : 1; // invul-blocked skills land only on breakthrough; Exposed auto-breaks it
+  c.sphereF = inputs.dummySphere ? 1 - DP * (1 - bt(BT_MODS[sub.cls][0])) * (group.distortion ? 0.5 : 1) : 1; // sphere blocks all spell dmg except Dragonfire; Archmage SC5 Distortion (fight.c:2114-2117): while the dummy carries it, magical dmg that fails the Sphere breakthrough takes 50% instead of 0, halving the blocked part for the whole group
+  c.invulLowF = inputs.dummyInvul ? 1 - DP : 1; // physical hits under 20 are zeroed while invul is up (fight.c:2018); Exposed does not lift this AFF_INVUL-based rule
+  c.bashF = inputs.dummyInvul ? (25.5 * (1 - DP) + DP * (exposedFrac + (1 - exposedFrac) * bt(BT_MODS[sub.cls][1])) * 21.7) / 25.5 : 1; // bash number(1,50): E[surviving]=21.7 under invul; Exposed guarantees the BT check
 
   // --- success chances from source formulas (check = number(1,N) - mods <= learned) ---
   const chance = (N, mods) => Math.max(0, Math.min(1, (L + mods) / N));
@@ -167,163 +326,311 @@ function makeChar(subKey, inputs, group) {
   const pBash  = chance(137, D + (subKey === "templar" ? LEVEL / 5 : 0)); // bash: max(str,dex); Templar SC2 Martial Training -level/5
   const pBackstab = chance(151, D);              // backstab
   const pCircle   = chance(197, D + LEVEL / 2 + (subKey === "rogue" ? 5 + D / 2 : subKey === "bandit" ? 10 : 0)); // thief -level/2; +Vehemence(5+dex/2)/Fade(10)
+  const pAmbush   = chance(151, D);              // ambush (Nomad): number(1,151)-dex_app, base sector (act.offensive.c:682)
 
   // --- multi-strike expectations (fight.c:3750-3886), skill=Skills input, dex_app*5 bonus ---
   // A miss stops the chain: a follow-up is only attempted if the previous attack LANDED,
   // so expected landed hits = p + p^2*q2 + p^3*q2*q3 + p^4*q2*q3*q4 (p = HIT_CHANCE).
   const p = HIT_CHANCE;
+  // PATCH#6: expected LANDED hits of a chain; q[i] = chance attack i is attempted given attack i-1 landed (a miss ends the chain)
+  const chain = qs => { let reach = 1, tot = 0; for (const q of qs) { reach *= q; tot += reach * p; reach *= p; } return tot; };
   const dualVal = Math.floor((L + 150) / 2) + D * 5;
   const hasteChance = (30 + D) / 100; // SPELL_HASTE: chance(30 + dex_app) extra basic attack (Clerics & Bards assumed hasted)
 
   switch (subKey) {
     // ---------------- Magic-User ----------------
     case "enchanter": {
-      c.spells.push({ id: "engage", name: "Engage", mana: 40, startOnly: true, ev: () => M * 5, // once per fight, at the start
-        cast: () => { c.mana -= 40; c.totals.spell += M * 5; } });
-      break;
+      const muSpellMult = 1 + 2 * sB / 100; // Mage class spell power (spells.c, PR #102): +1% per point of (INT+WIS) stat bonus; INT assumed at the Wisdom input level
+      for (const s of MU_BASE_SPELLS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * (s.noPower ? 1 : muSpellMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * (s.noPower ? 1 : muSpellMult) * c.groupDmgF() * c.sphereF; } }); // magical dmg -> blocked by sphere (fight.c:2116); damage_spell -> Mage spell power (PR #102)
+      c.doubleCast = true; // PR #105: Quick is now a level-50 Mage passive (was a 100-mana/5-tick spell) - every cast takes half a round -> two casts per round, always on
+      c.spells.push(
+        { id: "frostbolt", name: "Frostbolt", mana: 50, ev: () => 350 * muSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 50; c.totals.spell += 350 * muSpellMult * c.groupDmgF() * c.sphereF; } }, // base Mage spell at level 45 (PR #102); damage_spell -> Mage spell power
+        { id: "firebreath", name: "Firebreath", mana: 100, ev: () => 5 * (fbHit * 150 + (1 - fbHit) * 75) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += 5 * (fbHit * 150 + (1 - fbHit) * 75) * c.groupDmgF() * c.sphereF; } } // MU28: 5-use firebreath enchantment (enchant.c:139-210); each belch is plain damage() -> NO spell power; the "tremendous belch" branch (number(100,200) avg 150) fires with prob fbHit (level-diff dependent, enchant.c:177), else the fizzle (number(50,100) avg 75); DAM_FIRE -> sphere-blocked
+      ); // Quick removed from the spell book (PR #105): it is a level-50 passive now, SPELL_QUICK deleted
+      c.famSword = () => Math.max(1, c.perHit()) * c.sphereF; // Sword familiar: one magical weapon-damroll strike per round, direct damage() call (subclass.spells.c:990-999) -> only Sphere blocks it; PR #105: the damroll is snapshotted at cast time (approximated here with the current damroll)
+      c.famHom = () => ((10 + sB) / 200) * 50 * (sB + 5) * c.groupDmgF() * c.sphereF; // Homunculus familiar, PR #105 rework: group-mana proc chance number(5, max(5, 5+WIS bonus)) per round (E = (10+sB)/200); on a proc it deals 50*(INT bonus+5) magical dmg (direct damage() -> Aid/Dragonfire ungated scale it), on a miss the Enchanter gains 1-3 mana instead (mana effect, excluded); the old +25/tick regen & cap bonus is gone; INT assumed at the Wisdom input level
+      c.buffs.push(
+        { id: "magicweapon", name: "Magic Weapon", mana: 80, dur: 70 + sB, flat: 10 + 2 * sB, ev: () => (10 + 2 * sB) * c.hits * (70 + sB) }, // Enchanter SC2 (PR #102, replaces Passdoor): self-only enchantment, +10+2*INT bonus damroll for 70+WIS bonus rounds (subclass.spells.c:936), 80 mana (spell_parser.c:1160); minor balance tweaks: duration 50->70, mana 100->80. Its MSG_MOBACT proc (chance(10+2*WIS bonus) per 10s mob-act, subclass.spells.c:918) calls weapon_attack_proc (act.offensive.c:67-104), which casts a spell based on the weapon's OLC value 0 (1-9: blindness/poison/vampiric touch/chill touch/forget/curse/mana transfer/energy drain/PWK) and does nothing for a weapon with no OLC proc value - excluded because the model has no specific weapon (and most of those spells are non-damage or already-excluded effects)
+        { id: "familiar", name: "Familiar", mana: 80, dur: 40 + 2 * sB, ev: () => Math.max(c.famSword(), c.famHom()) * (40 + 2 * sB) } // Enchanter SC3 (PR #102, replaces Engage): one of three forms for 40+INT+WIS bonus rounds, 80 mana (spell_parser.c:1158); the model takes the better damage form each round - Sword or Homunculus; the Sentinel form only absorbs incoming damage (fight.c:2140-2159) and the Homunculus's mana effects (PR #105: group restore on a proc, 1-3 to the Enchanter on a miss; old +25/tick regen removed) are excluded (mana effects, like Arcane Surge)
+      );
+      break; // Mirror Image (SC1), Disrupt Sanctuary (SC4), Greater Elemental/Tether/Binding Mastery (SC5) and the Sentinel familiar form are defensive/utility summons -> excluded from the damage model
     }
     case "archmage": {
+      const muSpellMult = 1 + 2 * sB / 100; // Mage class spell power (spells.c, PR #102): +1% per point of (INT+WIS) stat bonus; INT assumed at the Wisdom input level
+      c.spellEfficiency = true; // rank spells by damage per mana: Meteor beats WOA, Conflagration and Frostbolt
+      c.doubleCast = true;     // PR #105: Quick is now a level-50 Mage passive (was a 100-mana/5-tick spell) - every cast takes half a round -> two casts per round, always on
+      for (const s of MU_BASE_SPELLS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * (s.noPower ? 1 : muSpellMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * (s.noPower ? 1 : muSpellMult) * c.groupDmgF() * c.sphereF; } }); // magical dmg -> blocked by sphere (fight.c:2116); damage_spell -> Mage spell power (PR #102)
       c.spells.push(
-        { id: "meteor", name: "Meteor", mana: 5, ev: () => 50, cast: () => { c.mana -= 5; c.totals.spell += 50; } },
-        { id: "frostbolt", name: "Frostbolt", mana: 50, ev: () => 350, cast: () => { c.mana -= 50; c.totals.spell += 350; } },
-        { id: "woa", name: "Wrath of the Ancients", mana: 250, ev: () => 1900, cast: () => { c.mana -= 250; c.totals.spell += 1900; } }
+        { id: "meteor", name: "Meteor", mana: 5, ev: () => (35 * c.groupDmgF() + Math.max(1, c.perHit())) * muSpellMult * c.sphereF, cast: () => { c.mana -= 5; c.totals.spell += (35 * c.groupDmgF() + Math.max(1, c.perHit())) * muSpellMult * c.sphereF; } }, // PR #105: number(20,50) avg 35 + full DAMROLL, and the hardcoded x1.0 exception is removed -> normal Mage spell power (subclass.spells.c:473)
+        { id: "frostbolt", name: "Frostbolt", mana: 50, ev: () => 350 * muSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 50; c.totals.spell += 350 * muSpellMult * c.groupDmgF() * c.sphereF; } }, // base Mage spell at level 45 (PR #102); damage_spell -> Mage spell power
+        { id: "firebreath", name: "Firebreath", mana: 100, ev: () => 5 * (fbHit * 150 + (1 - fbHit) * 75) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += 5 * (fbHit * 150 + (1 - fbHit) * 75) * c.groupDmgF() * c.sphereF; } }, // MU28: 5-use firebreath enchantment (enchant.c:139-210); each belch is plain damage() -> NO spell power; hit branch (number(100,200) avg 150) fires with prob fbHit (level-diff dependent, enchant.c:177), else fizzle (number(50,100) avg 75); DAM_FIRE -> sphere-blocked
+        { id: "woa", name: "Wrath of the Ancients", mana: 250, ev: () => 1900 * muSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 250; c.totals.spell += 1900 * muSpellMult * c.groupDmgF() * c.sphereF; } } // damage_spell -> Mage spell power
       );
-      break;
+      break; // Arcane Surge (SC1, PR #102 commit 8; renamed from War Caster in PR #105) adds (10+WIS bonus)*5 mana per tick in combat -> modeled in the regen loop (always in combat vs the dummy); Twinspell (SC3, replaces Frostbolt) needs a second hostile -> excluded vs a single dummy
     }
     // ---------------- Cleric ----------------
     case "druid": {
       c.hits = p + hasteChance * p * p; // hasted: 30+dex_app % extra attack, must land to continue
       c.passiveDragon = true; // dragon form assumed active (SC5); extra hit chance(20+wis) -> +LEVEL dmg
-      c.skills.push({ id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5, use: () => { c.totals.skill += pBash * 25.5; } });
-      c.spells.push({ id: "dragonfire", name: "Dragonfire", mana: 75, ev: () => LEVEL * 10, cast: () => { c.mana -= 75; c.totals.spell += LEVEL * 10; } });
+      const clerMult = 1 + sB / 100; // Cleric class spell power (spells.c, PR #102 commit 8): +1% per point of INT bonus; INT assumed at the Wisdom input level
+      c.skills.push({ id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5 * c.bashF * c.groupDmgF(), use: () => { c.totals.skill += pBash * 25.5 * c.bashF * c.groupDmgF(); } }); // invul-blocked (act.offensive.c:1404); low rolls <20 zeroed (fight.c:2018)
+      c.buffs.push({ id: "dragonfire", name: "Dragonfire (group)", mana: 75, dur: TOTAL_ROUNDS, onCast: r => { group.dragonfireUntil = r + TOTAL_ROUNDS; }, ev: () => 0.06 * group.totalBasicEV() * TOTAL_ROUNDS }); // dragon breath: +2% dmg taken per stack x3 max stacks -> whole group deals +6% while a druid keeps it up
+      // Base Cleric damage spells (cleric level <= 50; spell id <= 165 bypasses the subclass gate, subclass.c:50) - the Druid is
+      // CLASS_CLERIC exactly like the Templar, so it learns the same five. The dummy is neutral-aligned and never saves, so
+      // Templar SC1 Conviction (unsaveable Harm/Super Harm) is irrelevant here. Divine Hammer/Magic Armament/Fortification are
+      // Templar-only subclass spells; Wall of Thorns (SC3) is defensive and Degenerate (SC1) is a self HP->mana conversion -> excluded.
+      c.spells.push(
+        { id: "earthquake", name: "Earthquake", mana: 15, ev: () => 54.5 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 15; c.totals.spell += 54.5 * c.groupDmgF() * c.sphereF; } },   // CL7: dice(1,8)+level via plain damage() (magic.c:236) -> unscaled; DAM_MAGICAL -> sphere-blocked
+        { id: "flamestrike", name: "Flamestrike", mana: 25, ev: () => Math.round(110 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 25; c.totals.spell += Math.round(110 * clerMult) * c.groupDmgF() * c.sphereF; } },    // CL11: number(50,120)+level/2; damage_spell -> Cleric spell power (PR #102 commit 8)
+        { id: "harm", name: "Harm", mana: 35, ev: () => Math.round(125 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 35; c.totals.spell += Math.round(125 * clerMult) * c.groupDmgF() * c.sphereF; } },                // CL15: 100+level/2; damage_spell -> Cleric spell power
+        { id: "searingorb", name: "Searing Orb", mana: 60, ev: () => 125 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 60; c.totals.spell += 125 * c.groupDmgF() * c.sphereF; } },   // CL16: number(100,150) via plain damage() (magic.c:2522) -> unscaled; DAM_FIRE -> sphere-blocked
+        { id: "superharm", name: "Super Harm", mana: 100, ev: () => Math.round(600 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += Math.round(600 * clerMult) * c.groupDmgF() * c.sphereF; } }   // CL27: flat 600; damage_spell -> Cleric spell power
+      );
       break;
     }
     case "templar": {
       c.hits = p + hasteChance * p * p; // hasted
-      c.skills.push({ id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5, use: () => { c.totals.skill += pBash * 25.5; } });
+      const clerMult = 1 + sB / 100; // Cleric class spell power (spells.c, PR #102 commit 8): damage +1% per point of INT bonus; INT assumed at the Wisdom input level
+      c.hammerDmg = Math.round(900 * clerMult); // Judgement Strike now goes through damage_spell() -> Cleric spell power (subclass.spells.c:2278)
+      c.skills.push({ id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5 * c.bashF * c.groupDmgF(), use: () => { c.totals.skill += pBash * 25.5 * c.bashF * c.groupDmgF(); } }); // invul-blocked (act.offensive.c:1404); low rolls <20 zeroed (fight.c:2018)
       c.buffs.push({ id: "magicarmament", name: "Magic Armament", mana: 75, dur: 5 * TICK_ROUNDS, flat: 7, // 2d5 bonus per weapon attack, 5 ticks
         ev: () => 7 * c.hits * 5 * TICK_ROUNDS });
-      c.spells.push({ id: "divinehammer", name: "Divine Hammer", mana: 200, dur: 60,
-        ev: () => ((20 + c.flatBonus()) * 60 + 900) * HIT_CHANCE, // extra basic attack each round (5d5+5 avg 20 + damroll) x60 rounds + Judgement Strike 900
+      c.spells.push({ id: "divinehammer", name: "Divine Hammer", mana: 200, dur: 60, prio: true,
+        ev: () => ((20 + c.flatBonus()) * 60 * c.dodgeF + c.hammerDmg * c.sphereF) * c.groupDmgF() * HIT_CHANCE, // extra basic attack each round (5d5+5 avg 20 + damroll, physical -> dodgeable) x60 rounds + Judgement Strike (900 x Cleric spell power, DAM_MAGICAL -> sphere-blocked); both are damage() calls, so Aid/Dragonfire (ungated, fight.c:1628/1962) scale them
         cast: () => { c.mana -= 200; c.hammer = { endRound: group.round + 60, judged: false }; } });
+      // base Cleric damage spells (cleric level <= 50; the dummy is neutral-aligned and never saves); Templar SC1 Conviction makes Harm/Super Harm unsaveable
+      c.spells.push(
+        { id: "flamestrike", name: "Flamestrike", mana: 25, ev: () => Math.round(110 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 25; c.totals.spell += Math.round(110 * clerMult) * c.groupDmgF() * c.sphereF; } },    // CL11: number(50,120)+level/2; damage_spell -> Cleric spell power (PR #102 commit 8)
+        { id: "harm", name: "Harm", mana: 35, ev: () => Math.round(125 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 35; c.totals.spell += Math.round(125 * clerMult) * c.groupDmgF() * c.sphereF; } },                // CL15: 100+level/2, no save (Conviction); damage_spell -> Cleric spell power
+        { id: "searingorb", name: "Searing Orb", mana: 60, ev: () => 125 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 60; c.totals.spell += 125 * c.groupDmgF() * c.sphereF; } },   // CL16: number(100,150), no save; plain damage() -> unscaled
+        { id: "superharm", name: "Super Harm", mana: 100, ev: () => Math.round(600 * clerMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += Math.round(600 * clerMult) * c.groupDmgF() * c.sphereF; } },   // CL27: flat 600, no save (Conviction); damage_spell -> Cleric spell power
+        { id: "earthquake", name: "Earthquake", mana: 15, ev: () => 54.5 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 15; c.totals.spell += 54.5 * c.groupDmgF() * c.sphereF; } }   // CL7: dice(1,8)+level, no save; plain damage() -> unscaled
+      );
       break;
     }
     // ---------------- Thief ----------------
     case "rogue":
     case "bandit": {
       if (subKey === "bandit") c.closeCombat = (0.5 + D / 100) * 3; // Bandit SC4 Close Combat: +3 damroll for 3 rounds, chance(50+dex) per backstab/circle
+      const pumCirc = inputs.pummeledCircles ? 2 : 1; // "Pummeled Circles" checkbox: every circle lands on a pummel'd (stunned) target -> x2
       c.skills.push(
-        { id: "backstab", name: "Backstab", cd: 3, ev: () => pBackstab * M * 10, use: () => { c.totals.skill += pBackstab * M * 10; } }, // backstab_mult[50]=10
-        { id: "circle",   name: "Circle",   cd: 3, ev: () => pCircle * M * 5, use: () => { c.totals.skill += pCircle * M * 5; } }, // circle_mult[50]=5
-        { id: "kick",     name: "Kick",     cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } }
+        { id: "backstab", name: "Backstab", cd: 3, startOnly: true, prio: true, ev: () => pBackstab * M * 10 * c.groupDmgF(), use: () => { c.totals.skill += pBackstab * M * 10 * c.groupDmgF(); } }, // backstab_mult[50]=10; unengaged target -> once per fight; invul-exempt via Cunning (utility.c:951-962), exempt from dodge (fight.c:3282)
+        { id: "circle",   name: "Circle",   cd: 3, ev: () => pCircle * M * 5 * pumCirc * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pCircle * M * 5 * pumCirc * c.dodgeF * c.groupDmgF(); } }, // circle_mult[50]=5; invul-exempt via Cunning (utility.c:951-962) + dodgeable (hit path)
+        { id: "kick",     name: "Kick",     cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } } // invul-blocked (act.offensive.c:1728)
       );
-      c.skills.find(s => s.id === "backstab").startOnly = true; // backstab only works on an unengaged target: once per fight
       if (subKey === "rogue") {
+        // Dirty Tricks (Rogue SC1, toggle assumed on, char_spec.c:68-169): post-hit proc every combat round
+        // (MSG_VIOLENCE_POST_HIT - the same signal as Blood Lust/Mimicry): number(1,850)-dex_app*5 <= learned.
+        // On success one of three tricks fires at random (uniform over the available ones; vs the dummy all
+        // three are - stab assumes a wielded weapon, the dummy is not blind-immune):
+        //  - Gaping Wound (1/3): 20-round bleed ticking dice(3,12) on each 10s mob-act (0.3 ticks/round),
+        //    DAM_PHYSICAL -> the <20 rule zeroes ticks below 20 while invul is up (fight.c:2020): E = 19.5
+        //    normally, 12.18 under invul (P(3d12 >= 20) is exactly 1/2; the survivors average 24.36). Stabs
+        //    re-apply every ~3/pDT rounds - shorter than the 20-round window, so the bleed is effectively
+        //    continuous after the first-apply ramp (gaps ignored, like the Poison Dart's).
+        //  - Blinding dust (1/3): no damage vs a passive dummy (its -hitroll is irrelevant).
+        //  - Savagely kick (1/3): BT_INVUL check, then calc_position_damage at the dummy's position then;
+        //    standing assumed -> base 10, which the <20 rule zeroes while invul is up regardless of the
+        //    breakthrough result (and the sitting it leaves is stood back up by update_pos on the next
+        //    damage() call, like every other position effect here).
+        c.dirtyTricksP = chance(850, D * 5);
+        c.dirtyTricksCov = Math.min(1, 20 * c.dirtyTricksP / 3); // bleed coverage: 20-round window x re-apply rate
+        c.dirtyTricksTick = inputs.dummyInvul ? 19.5 * (1 - DP) + DP * 12.18 : 19.5; // E[dice(3,12)] over the invul fraction
         c.quickRecovery = 0.625; // Rogue SC5 Quick Recovery: lag -1 with chance(number(50,75)), expected 62.5%
-        const pTrip = chance(111, D + 5 + D / 2); // Trip (SC4, toggle on): after a successful Circle, number(1,111)-dex_app-Vehemence <= learned TRIP -> stun
-        c.skills.find(s => s.id === "circle").posEV = 1 + pTrip; // expected next-round multiplier: standing, or stunned (x2) with chance pTrip
+        const pTrip = chance(137, D + 5 + D / 2); // Trip (SC4, toggle on): after a successful Circle, number(1,137)-dex_app-Vehemence <= learned TRIP -> stun (x2 next basic)
+        const pTwist = chance(131, D + 5 + D / 2); // Twist: after a successful Circle, number(1,131)-dex_app-Vehemence <= learned TWIST -> +250 dmg (fight.c:3524-3534)
+        const circle = c.skills.find(s => s.id === "circle");
+        circle.posEV = 1 + pTrip; // expected next-round multiplier: standing, or stunned (x2) with chance pTrip
+        circle.ev = () => (pCircle * M * 5 * pumCirc * c.dodgeF + pTwist * 250) * c.groupDmgF(); // circle dmg = calc_hit_damage x circle_mult (position-aware -> pumCirc x2 when stunned, dodgeable via the hit path); twist is a flat damage(250) call (fight.c:3658) with NO position multiplier, so pumCirc does NOT double it and it is not dodgeable; circle's breakthrough always succeeds via Cunning, so both parts are invul-exempt; both parts are damage() calls -> Aid/Dragonfire (ungated) scale them
+        circle.use = () => { c.totals.skill += (pCircle * M * 5 * pumCirc * c.dodgeF + pTwist * 250) * c.groupDmgF(); };
+        const pTrophy = chance(85, 0); // Trophy (SC2): number(1, SKILL_MAX_PRAC=85) <= learned TROPHY (subclass.skills.c:2332)
+        c.buffs.push({ id: "trophy", name: "Trophy (group)", mana: () => 10 * group.members.length, dur: TOTAL_ROUNDS, onCast: r => { group.trophyUntil = r + TOTAL_ROUNDS; }, ev: () => pTrophy * 2 * Math.max(0, TOTAL_ROUNDS - group.round) * group.totalHits() }); // Rogue SC2 (subclass.skills.c:2264-2409): crafts a trophy from a corpse in the room (assumed available; edged/pointed weapon assumed wielded), grants +2 hitroll and +2 damroll for 10 ticks (= the whole fight) to self + every group member, 10 mana per buffed member; only the +2 damroll is modeled (flat 95% hit-rate assumption absorbs the hitroll); EV includes the craft-success chance
       }
       break;
     }
     // ---------------- Warrior ----------------
     case "warlord": {
-      const jv = Math.min(1, dualVal / 249), jt = Math.min(1, dualVal / 246), jq = Math.min(1, dualVal / 234); // Juggernaut checks
-      c.hits = 1 + jv + jv * jt + jv * jt * jq;
+      const dv = Math.min(1, dualVal / 298), tv = Math.min(1, dualVal / 283), qv = Math.min(1, dualVal / 269); // standard Warrior checks (PR #102 commit 7 removed Juggernaut's bonus checks 249/246/234)
+      const dexB = tableLookup(STAT_BONUS_TABLE, inputs.dex); // DEX_BONUS = stat bonus of DEX
+      c.hits = chain([1, dv, tv, qv]);
+      // Juggernaut reflect (Warlord SC4, fight.c:2050-2060): every weapon attack the dummy makes against the
+      // Warlord - it procs on the dummy's misses too (there is no dmg > 0 check here, unlike Blackmantle below
+      // it) and Sphere does not block the physical return damage - gives chance(20 + DEX_BONUS) (PR #105; was
+      // 20 + DEX_APP/2) to reflect MIN(MAX(0, (100 - AC) / 4), 100) back at the attacker; the Warlord is
+      // assumed to wear plate giving AC -300 -> the full 100 per proc. One dummy attack per round (Dummy
+      // attacks back input; the reflect size depends on the Warlord's AC, not on the hit's damage), and the
+      // reflected hit lands on the dummy, so the damage-taken bonuses sitting on it (Aid/Dragonfire) scale it.
+      c.juggernautP = (20 + dexB) / 100;
+      c.juggernautEV = () => (inputs.dummyAtk > 0 ? c.juggernautP * 100 * c.multBonus() : 0);
+      // Shield Bash (SC2 passive, PR #105): with an armor-type shield worn, a successful punch on a target NOT fighting the
+      // Warlord (GET_OPPONENT(victim) != ch, act.offensive.c do_punch) has a chance(50 + DEX_BONUS) to slam it for shield AC
+      // (capped at 30) x (5 + STR_BONUS/2), invul-blocked like Bash (breakthrough SKILL_BASH); damage only - the punch already
+      // knocks the target down. The dummy takes its opponent from the first attack that touches it (damage() -> set_fighting,
+      // fight.c:1823) and the bash check runs AFTER the punch's own damage(), so a Warlord punching a dummy he is engaged with
+      // never bashes: members act in list order, so group.dummyOpponent is the first member - a solo Warlord is always tanking
+      // the dummy (no bash at all), and in a group the bash only counts for a Warlord who is not the group's first member.
+      const shieldBashEV = () => (inputs.shieldBash && group.dummyOpponent !== c) ? pKick * ((50 + dexB) / 100) * 30 * (5 + Math.floor(sB / 2)) * c.invulF * c.groupDmgF() : 0;
       c.skills.push(
-        { id: "punch", name: "Punch (Iron Fist)", cd: 2, posEV: 0.67 * 1.3333 + 0.33 * 2, ev: () => pKick * (0.67 * LEVEL * 2 + 0.33 * LEVEL * 4), use: () => { c.totals.skill += pKick * (0.67 * LEVEL * 2 + 0.33 * LEVEL * 4); } }, // sets sitting(1.3333) or Iron Fist stun(2)
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } }
+        { id: "punch", name: "Punch (Iron Fist)", cd: 2, posEV: 0.67 * 1.3333 + 0.33 * 2, ev: () => pKick * (0.67 * LEVEL * 2 + 0.33 * LEVEL * 4) * c.invulF * c.groupDmgF() + shieldBashEV(), use: () => { c.totals.skill += pKick * (0.67 * LEVEL * 2 + 0.33 * LEVEL * 4) * c.invulF * c.groupDmgF() + shieldBashEV(); } }, // sets sitting(1.3333) or Iron Fist stun(2); invul-blocked (act.offensive.c:1482); PR #105 Shield Bash can follow a successful punch
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } }, // invul-blocked (act.offensive.c:1728)
       );
-      break;
+      break; // Disembowel removed from the Warrior class in PR #102
     }
     case "gladiator": {
       const dv = dualVal / 174, tv = Math.min(1, dualVal / 202), qv = Math.min(1, dualVal / 192); // Hostile checks
-      c.hits = 1 + Math.min(1, dv) + Math.min(1, dv) * tv + Math.min(1, dv) * tv * qv;
+      c.hits = chain([1, Math.min(1, dv), tv, qv]);
       c.skills.push(
-        { id: "flank", name: "Flank", cd: 2, startOnly: true, ev: () => pDex * (M * (LEVEL / 10) + c.maimBonus()),
-          use: () => { c.totals.skill += pDex * (M * (LEVEL / 10) + c.maimBonus()); if (pDex > 0) c.maimed = true; } }, // dam*(level/10) only when joining the fight (no current opponent); no position change; applies Maim
-        { id: "headbutt", name: "Headbutt", cd: 2, posEV: 2, ev: () => pHeadbutt * (LEVEL * 4 + c.maimBonus()), use: () => { c.totals.skill += pHeadbutt * (LEVEL * 4 + c.maimBonus()); } }
+        { id: "flank", name: "Flank", cd: 2, startOnly: true, prio: true, ev: () => pDex * (M * (LEVEL / 10) + c.maimBonus()) * c.invulF * c.dodgeF * c.groupDmgF(),
+          use: () => { c.totals.skill += pDex * (M * (LEVEL / 10) + c.maimBonus()) * c.invulF * c.dodgeF * c.groupDmgF(); if (pDex > 0) c.maimed = true; } }, // dam*(level/10) only when joining the fight (no current opponent); no position change; applies Maim; invul-blocked (fight.c:3576) + dodgeable
+        { id: "headbutt", name: "Headbutt", cd: 2, posEV: 2, ev: () => pHeadbutt * (LEVEL * 4 + c.maimBonus()) * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pHeadbutt * (LEVEL * 4 + c.maimBonus()) * c.invulF * c.groupDmgF(); } }, // invul-blocked (subclass.skills.c:1240)
       );
-      break;
+      break; // Disembowel removed from the Warrior class in PR #102
     }
     // ---------------- Ninja ----------------
     case "ronin": {
-      c.hits = 2; c.crit = 0.20; // Sento Kata (SC5): crit on roll >= 17
+      c.hits = 2 * p; c.crit = 0.20; // PATCH#6: Combat Zen - a miss does not break the chain // Sento Kata (SC5): crit on roll >= 17
+      const ninjaSpellMult = 1 + sB / 100; // Ninja class spell power (spells.c, PR #102): +1% per point of (WIS+CON)/2 stat bonus; CON assumed at the Wisdom input level
+      const pAssault = chance(151, D); // assault: number(1,151)-dex_app (act.offensive.c:772); the -5 in-combat bonus and Blur don't apply vs a passive dummy
+      c.sigIds = new Set(["backfist", "banzai"]); // signature rotation: Banzai whenever mana allows, Backfist otherwise; Assault/DW are in the kit but not part of the Ronin's dummy-fight rotation
       c.skills.push(
-        { id: "backfist", name: "Backfist", cd: 2, posEV: 2, ev: () => pDex * LEVEL * 1.625, use: () => { c.totals.skill += pDex * LEVEL * 1.625; } },
-        { id: "banzai", name: "Banzai", cd: 1, extraBasic: true, mana: () => 75 * pDex + 37.5 * (1 - pDex), ev: () => pDex * (250 + M),
-          use: () => { c.totals.skill += pDex * (250 + M); } }
+        { id: "backfist", name: "Backfist", cd: 2, posEV: 2, ev: () => pDex * Math.max(50 * c.groupDmgF(), c.perHit()), use: () => { c.totals.skill += pDex * Math.max(50 * c.groupDmgF(), c.perHit()); } }, // PR #102: damage was level x number(150,175)/100 (avg 1.625), now max(50, damroll) so it scales with weapon damage; still stuns (posEV 2); invul-exempt (direct damage() call)
+        { id: "banzai", name: "Banzai", cd: 1, mana: () => 75 * pDex + 37.5 * (1 - pDex), ev: () => pDex * 250 * c.groupDmgF() + pDex * c.basicDmg(),
+          use: () => { c.totals.skill += pDex * 250 * c.groupDmgF(); c.totals.basic += pDex * c.basicDmg(); } }, // number(200,300) avg 250 flat (direct damage() call, invul-exempt; Aid/Dragonfire are ungated -> they scale the flat part, the hit() extra round scales through basicDmg's multBonus) + a SECOND check (pDex) for one full basic-attack round via hit(); half mana back on failure
+        { id: "assault", name: "Assault", cd: 3, ev: () => pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(); } } // base Ninja skill (both subclasses): weapon dmg x assault_mult[50]=7 (constants.c:1879, fight.c:3656); invul-blocked (fight.c:3644) + dodgeable (hit path); 3-round lag
       );
-      c.spells.push({ id: "divinewind", name: "Divine Wind", mana: 65, ev: () => 300, cast: () => { c.mana -= 65; c.totals.spell += 300; } });
+      c.spells.push({ id: "divinewind", name: "Divine Wind", mana: 65, ev: () => 300 * ninjaSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 65; c.totals.spell += 300 * ninjaSpellMult * c.groupDmgF() * c.sphereF; } }); // DAM_MAGICAL (subclass.spells.c:484) -> sphere-blocked; damage_spell -> Ninja spell power (WIS+CON)/2 (PR #102)
       c.swiftChance = (50 + D * 2.5) / 100; // chance(50 + dex_app*2.5) bonus attack after 2nd hit
       c.buffs.push({ id: "swiftness", name: "Mystic Swiftness", mana: 100, dur: 4 * TICK_ROUNDS,
         ev: () => c.swiftChance * p ** 3 * c.perHit() * (1 + c.crit) * 4 * TICK_ROUNDS });
       break;
     }
     case "mystic": {
-      c.hits = 2;
-      c.skills.push({ id: "tigerkick", name: "Tigerkick", cd: 2, posEV: 2, ev: () => pDex * LEVEL * 1.75, use: () => { c.totals.skill += pDex * LEVEL * 1.75; } });
-      c.buffs.push({ id: "tranquility", name: "Tranquility (group)", mana: 150, dur: 6 * TICK_ROUNDS, groupBuff: true,
-        ev: () => 3 * group.totalHits() * 6 * TICK_ROUNDS });
-      break;
+      c.hits = chain([1, 1]); // PATCH#6: no Combat Zen - a miss ends the chain
+      const strFlat = inputs.wis; // GET_STR assumed at the Wisdom input level (no STR input in the model; consistent with the INT/CON assumption)
+      const ninjaSpellMult = 1 + sB / 100; // Ninja class spell power (spells.c, PR #102): +1% per point of (WIS+CON)/2 stat bonus; CON assumed at the Wisdom input level
+      const pAssault = chance(151, D); // assault: number(1,151)-dex_app (act.offensive.c:772); the -5 in-combat bonus and Blur don't apply vs a passive dummy
+      c.sigIds = new Set(["tigerkick", "divinewind"]); // signature rotation: Divine Wind whenever mana allows, Tigerkick otherwise; Assault is in the kit but not part of the Mystic's dummy-fight rotation
+      c.skills.push(
+        { id: "tigerkick", name: "Tigerkick", cd: 2, posEV: 2, ev: () => pDex * c.groupDmgF() * (3 * inputs.wis * c.sphereF + 3 * strFlat * c.invulF), use: () => { c.totals.skill += pDex * c.groupDmgF() * (3 * inputs.wis * c.sphereF + 3 * strFlat * c.invulF); } }, // PR #102 split, PR #105+ flow: the magical portion (3 x flat WIS, DAM_MAGICAL -> sphere-blocked) lands first on a successful check, then BT_INVUL gates the physical portion (3 x flat STR) + stun (posEV 2), dex check
+        { id: "assault", name: "Assault", cd: 3, ev: () => pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(); } } // base Ninja skill (both subclasses): weapon dmg x assault_mult[50]=7 (constants.c:1879, fight.c:3656); invul-blocked (fight.c:3644) + dodgeable (hit path); 3-round lag
+      );
+      c.spells.push({ id: "divinewind", name: "Divine Wind", mana: 65, ev: () => 300 * ninjaSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 65; c.totals.spell += 300 * ninjaSpellMult * c.groupDmgF() * c.sphereF; } }); // base-Ninja spell for BOTH subclasses (subclass.c:44); DAM_MAGICAL -> sphere-blocked; damage_spell -> Ninja spell power
+      // Mystic Swiftness (spell id 154 <= 165, min_level_ninja 50): available to BOTH Ninja subclasses, so the Mystic gets the
+      // same bonus-attack buff the Ronin carries (fight.c:3957: chance(50 + dex_app*2.5) extra attack after the 2nd hit).
+      c.swiftChance = (50 + D * 2.5) / 100;
+      c.buffs.push({ id: "swiftness", name: "Mystic Swiftness", mana: 100, dur: 4 * TICK_ROUNDS,
+        ev: () => c.swiftChance * p ** 3 * c.perHit() * (1 + c.crit) * 4 * TICK_ROUNDS });
+      c.buffs.push({ id: "tranquility", name: "Tranquility (group)", mana: 150, dur: 6 * TICK_ROUNDS, ev: () => 0 }); // PR #102: no longer grants +3 hit/damroll to the group; now applies the Inner Peace enchantment (ignores BLIND, bonus in-combat mana regen cap) -> not a damage source
+      break; // PR #102: Debilitate changed from spell to a 20-mana skill: +50 armor on the target (AC not modeled - flat hit rate) and no more -hitroll; its Exposed window (5+wis_bonus/2 rounds per cast) is modeled group-level like Binding Snare via group.debilExposedFrac. Mantra is a heal -> excluded from the damage model. Wind Slash (id 165, Ninja 30) is in the kit but never optimal vs the Tigerkick/Divine Wind rotation (185 < 300 divine wind), so - like the Ronin's Divine Wind - it is left out of the signature rotation
     }
     // ---------------- Nomad ----------------
     case "ranger": {
-      const dv = Math.min(1, dualVal / 298); // Berserk grants AFF_DUAL
-      c.hits = 1 + dv + (1 - dv) * (40 + D) / 100; // Berserk extra-hit check: chance(40+dex_app)
-      c.crit = Math.min(1, 0.20 + 2 * Math.max(0, Math.min(inputs.dex, 25) - 18) / 100 + 0.10 + 0.10); // Awareness + Berserk
-      c.skills.push({ id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } });
+      const berserk = inputs.berserk; // checkbox, on by default: Berserk grants AFF_DUAL and +10% crit chance
+      const dv = berserk ? Math.min(1, dualVal / 298) : 0; // Berserk grants AFF_DUAL (without it the Ranger has no dual check)
+      c.hits = berserk ? chain([1, dv + (1 - dv) * (40 + D) / 100]) : p; // single hit without Berserk; with it: dual check + chance(40+dex_app) extra hit (fight.c:3792-3802)
+      c.crit = Math.min(1, 0.20 + 2 * tableLookup(STAT_BONUS_TABLE, inputs.dex) / 100 + (berserk ? 0.10 : 0)); // Nomad base 20% + 2% per DEX_BONUS (stat bonus) + Berserk 10% (fight.c:3020-3038); Awareness no longer adds crits - PR #102 minor balance tweaks removed the TOG_AWARENESS block (its only remaining effect is a preemptive hit vs attacking mobs, mobact.c:249); crits x2 weapon damage
+      c.skills.push(
+        { id: "ambush", name: "Ambush", cd: 3, startOnly: true, prio: true, ev: () => pAmbush * M * inputs.ambushMult * c.invulF * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pAmbush * M * inputs.ambushMult * c.invulF * c.dodgeF * c.groupDmgF(); } }, // ambush_mult[50]=8 (+/-1 by terrain, PATCH#8); unengaged target -> once per fight (act.offensive.c:642-717); invul-blocked (fight.c:3547) + dodgeable
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } }, // invul-blocked (act.offensive.c:1728)
+        { id: "disembowel", name: "Disembowel", cd: 3, lateOnly: true, ev: () => pDex * 7.5 * c.perHit(), use: () => { c.totals.skill += pDex * 7.5 * c.perHit(); } } // Nomad base (kept in PR #102): number(5,10) avg 7.5 x weapon dmg; source gate is victim <=30% HP (act.offensive.c:1933), modeled as last 20% of each fight; 3-round lag
+      );
       break;
     }
     case "trapper": {
-      const dv = Math.min(1, dualVal / 298); // Frenzy grants AFF_DUAL
-      c.hits = 1 + dv + (1 - dv) * (10 + D) / 100; // Frenzy extra-hit check: chance(10+dex_app)
-      c.crit = Math.min(1, 0.20 + 2 * Math.max(0, Math.min(inputs.dex, 25) - 18) / 100);
-      c.dmgMult = 1.5; // Frenzy: weapon damage x1.5 (fight.c:1925)
+      const dexB = tableLookup(STAT_BONUS_TABLE, inputs.dex); // DEX_BONUS = stat bonus of DEX (utils.h:491)
+      c.crit = Math.min(1, 0.20 + 2 * dexB / 100); // Nomad base 20% + 2% per DEX_BONUS (fight.c:2970); Trapper has no Awareness/Berserk additions
+      // Frenzy (Trapper SC5, PR #105 rework; subclass.skills.c:1558-1770, fight.c:3876-3887): a free toggle - no skill roll to start, no AFF_DUAL,
+      // no x1.5 dmg, no hitroll penalty (do_frenzy). It attaches a fatigue enchantment ticking on PULSE_MOBILE (10s mob-acts). While the SKILL_FRENZY
+      // affect is up, EACH stack independently grants chance(40 + DEX_BONUS) of one extra dhit - all stacks roll in the same round and every success
+      // fires a full dhit (fight.c:3879-3885). Stacks ramp 1->S over S mob-acts; reaching S counts as the FIRST of FRENZY_PEAK_HOLD_MOBACTS=3 holds at
+      // peak (frenzy_fatigue_tick sets temp[2]=1 on arrival, then increments it while < 3), so the affect is up for S+2 mob-acts; then fatigue removes
+      // the affect and stacks bleed off one per mob-act. Full cycle = S ramp + 2 extra peak holds + 1 fatigue + S bleed-off = 2S+3 mob-acts, with
+      // stack-sum S(S+1)/2 + 2S over it -> steady-state expected extra hits/round = p_stack * (S(S+1)/2 + 2S) / (2S+3).
+      // S = MIN(FRENZY_MAX_STACKS=10, (true_max - MAX(2*wimpy, 10% true_max)) / step), step = CON-scaled 8.0..3.0% of true max HP
+      // (frenzy_stack_pct_by_con) -> at the cap for any wimpy <= 10% of max HP, so S is assumed 10 (HP/wimpy not tracked). The in-combat re-cast
+      // (do_frenzy has no fighting check) costs 1 round of lag per cycle, assumed to fit an idle skill-lag round like trap placement.
+      const FRENZY_S = 10; // FRENZY_MAX_STACKS, assumed at cap
+      const frenzyAvgStacks = (FRENZY_S * (FRENZY_S + 1) / 2 + 2 * FRENZY_S) / (2 * FRENZY_S + 3); // expected stacks per round over the whole cycle
+      c.hits = p + p * p * frenzyAvgStacks * ((40 + dexB) / 100); // single base attack (no Frenzy dual) + expected Frenzy stack extra dhits: each needs the main hit to land and lands with p (PATCH#6)
+      c.poisonDart = true; // Poison Dart (SC2): assumed always placed; DoT on the dummy between triggers (subclass.skills.c:1873-1892)
+      c.bindingSnare = true; // Binding Snare (SC4): assumed always placed; PR #105 adds a number(100,200) non-lethal bite per trigger (subclass.skills.c:1927-1940)
       c.skills.push(
-        { id: "batter", name: "Batter", cd: 2, posEV: 1.3333, ev: () => pDex * LEVEL * 2, use: () => { c.totals.skill += pDex * LEVEL * 2; } }, // sets victim sitting
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } }
+        { id: "ambush", name: "Ambush", cd: 3, ev: () => pAmbush * M * inputs.ambushMult * c.invulF * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pAmbush * M * inputs.ambushMult * c.invulF * c.dodgeF * c.groupDmgF(); } }, // ambush_mult[50]=8 (+/-1 by terrain, PATCH#8); AMBUSHER (PR #105, act.offensive.c:682): SC2+ Trappers may ambush a target that is already fighting -> repeatable every 3-round lag, unlike the Ranger's startOnly copy below; invul-blocked (fight.c:3547) + dodgeable
+        { id: "batter", name: "Batter", cd: 2, posEV: 1.3333, ev: () => pDex * (LEVEL + 3 * sB) * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pDex * (LEVEL + 3 * sB) * c.invulF * c.groupDmgF(); } }, // level + 3*STR_BONUS (STR assumed at the Wisdom input level); sets victim sitting (2-round wait); invul-blocked (subclass.skills.c:2059)
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } }, // invul-blocked (act.offensive.c:1728)
+        { id: "disembowel", name: "Disembowel", cd: 3, lateOnly: true, ev: () => pDex * 7.5 * c.perHit(), use: () => { c.totals.skill += pDex * 7.5 * c.perHit(); } } // Nomad base (kept in PR #102): number(5,10) avg 7.5 x weapon dmg; source gate is victim <=30% HP (act.offensive.c:1933), modeled as last 20% of each fight; 3-round lag
       );
       break;
     }
     // ---------------- Paladin ----------------
     case "cavalier": {
-      c.dmgMult = 2.5; // Fury: paladin spec auto-applies AFF_FURY (char_spec.c:746); level 50 max-alignment fury = x2.5 weapon damage (fight.c:1913)
+      c.dmgMult = furyMult; // Fury: paladin spec auto-applies AFF_FURY (char_spec.c:746); level 50 max-alignment fury = x2.5 weapon damage (fight.c:1913)
       c.skills.push(
-        { id: "pummel", name: "Pummel (+Steed)", cd: 2, posEV: 1.5, ev: () => pDex * (10 + LEVEL * 1.5 * 2), use: () => { c.totals.skill += pDex * (10 + LEVEL * 1.5 * 2); } }, // steed tramples the stunned victim (x2) then leaves it resting
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } },
-        { id: "smite", name: "Smite (+Steed)", cd: 2, posEV: 1.5, ev: () => pStrW * (c.perHit() + 2 * c.perHit()), use: () => { c.totals.skill += pStrW * (c.perHit() + 2 * c.perHit()); } } // base hit x2.5 fury + steed extra basic attack x2 (stunned) = 5x; leaves victim resting
+        { id: "pummel", name: "Pummel (+Steed)", cd: 2, posEV: 2.3333, ev: () => pDex * c.groupDmgF() * (10 * c.invulLowF + LEVEL * 1.5 * 2 * c.invulF), use: () => { c.totals.skill += pDex * c.groupDmgF() * (10 * c.invulLowF + LEVEL * 1.5 * 2 * c.invulF); } }, // base 10 is <20 -> zeroed while invul up; steed tramples the stunned victim (x2) then its stack_position(RESTING) is applied to the STILL-STUNNED victim, which stack_position escalates to INCAP (x2.333 next regular attack, fight.c:2956), own BT_INVUL check
+        { id: "kick",     name: "Kick",     cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } },
+        { id: "smite", name: "Smite (+Steed)", cd: 2, posEV: 2.3333, ev: () => pStrW * (c.perHit() * c.dodgeF + 2 * c.perHit() * c.invulF), use: () => { c.totals.skill += pStrW * (c.perHit() * c.dodgeF + 2 * c.perHit() * c.invulF); } } // invul-exempt (no BT_INVUL check); base hit goes through hit() -> dodgeable; steed trample x2 (stunned) has own BT_INVUL check; steed's stack_position(SITTING) is applied to the STILL-STUNNED victim, which stack_position escalates to INCAP (x2.333 next regular attack, fight.c:2956)
       );
       c.buffs.push({ id: "might", name: "Might", mana: 50, dur: 20 * TICK_ROUNDS, flat: 3, ev: () => 3 * c.hits * 20 * TICK_ROUNDS });
-      c.spells.push({ id: "wrathofgod", name: "Wrath of God", mana: 100, ev: () => 600, cast: () => { c.mana -= 100; c.totals.spell += 600; } });
+      c.buffs.push({ id: "powerofdevotion", name: "Power of Devotion", mana: 100, dur: 12 * TICK_ROUNDS, flat: 3, ev: () => 3 * c.hits * 12 * TICK_ROUNDS }); // level/4 = 12 ticks; strictly outclassed by Might (50 mana, 20 ticks)
+      const palMult = 1 + sB / 100; // Paladin class spell power (spells.c, PR #102 commit 8): damage +1% per point of (WIS+CON)/2 stat bonus; CON assumed at the Wisdom input level
+      c.spells.push(
+        { id: "wrathofgod", name: "Wrath of God", mana: 100, ev: () => Math.round(600 * palMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += Math.round(600 * palMult) * c.groupDmgF() * c.sphereF; } }, // DAM_MAGICAL (subclass.spells.c:998) -> sphere-blocked; damage_spell -> Paladin spell power (PR #102 commit 8)
+        { id: "superharm", name: "Super Harm", mana: 100, ev: () => Math.round(600 * palMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += Math.round(600 * palMult) * c.groupDmgF() * c.sphereF; } }, // base Paladin spell (PA32, id 119 <= 165): flat 600 via damage_spell -> Paladin spell power; DAM_MAGICAL -> sphere-blocked; identical to Wrath of God vs the dummy (never saves), so it loses the tie and is never the pick
+        { id: "flamestrike", name: "Flamestrike", mana: 25, ev: () => Math.round(110 * palMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 25; c.totals.spell += Math.round(110 * palMult) * c.groupDmgF() * c.sphereF; } } // base Paladin spell (PA10, id 93 <= 165): number(50,120)+level/2 via damage_spell -> Paladin spell power; DAM_FIRE -> sphere-blocked; the low-mana fallback
+      );
       break;
     }
     case "crusader": {
-      c.dmgMult = 2.5; // Fury: paladin class spec (char_spec.c:740) applies to both subclasses; a pummel'd victim takes x2 on the next hit -> 2.5 x 2 = 5x
+      c.dmgMult = furyMult; // Fury: paladin class spec (char_spec.c:740) applies to both subclasses; a pummel'd victim takes x2 on the next hit -> 2.5 x 2 = 5x
       const pZeal = chance(101, W);
       c.skills.push(
-        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * 10, use: () => { c.totals.skill += pDex * 10; } },
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } },
-        { id: "zeal", name: "Zeal (AoE)", cd: 2, ev: () => pZeal * M, use: () => { c.totals.skill += pZeal * M; } }
+        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * 10 * c.invulLowF * c.groupDmgF(), use: () => { c.totals.skill += pDex * 10 * c.invulLowF * c.groupDmgF(); } }, // base 10 is <20 -> zeroed while invul up (fight.c:2018)
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } },
+        { id: "zeal", name: "Zeal (AoE)", cd: 2, ev: () => pZeal * M * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pZeal * M * c.dodgeF * c.groupDmgF(); } } // invul-exempt (no BT_INVUL check); hit() path -> dodgeable
       );
       c.buffs.push({ id: "righteousness", name: "Righteousness", mana: 30, dur: 10 * TICK_ROUNDS, flat: 2.5, ev: () => 2.5 * c.hits * 10 * TICK_ROUNDS }); // +1d4 vs neutral target
+      const palMult = 1 + sB / 100; // Paladin class spell power (spells.c, PR #102 commit 8): +1% per point of (WIS+CON)/2 stat bonus; CON assumed at the Wisdom input level
+      // Base Paladin damage spells (spell id <= 165 bypasses the subclass gate, subclass.c:50): the Crusader, like the Cavalier,
+      // learns Flamestrike and Super Harm (HELP "PALADIN SPELLS"); Holy Word only hits good-aligned victims (0 vs the neutral dummy).
+      c.spells.push(
+        { id: "superharm", name: "Super Harm", mana: 100, ev: () => Math.round(600 * palMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += Math.round(600 * palMult) * c.groupDmgF() * c.sphereF; } }, // PA32: flat 600 via damage_spell -> Paladin spell power; DAM_MAGICAL -> sphere-blocked
+        { id: "flamestrike", name: "Flamestrike", mana: 25, ev: () => Math.round(110 * palMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 25; c.totals.spell += Math.round(110 * palMult) * c.groupDmgF() * c.sphereF; } } // PA10: number(50,120)+level/2 via damage_spell -> Paladin spell power; DAM_FIRE -> sphere-blocked
+      );
       break;
     }
     // ---------------- Anti-Paladin ----------------
     case "defiler":
     case "infidel": {
+      const pBS = subKey === "infidel" ? chance(151, D + 5 + D / 2) : pBackstab; // Infidel SC1 Dark Pact: -(5+dex/2) vs evil subclass
+      const pHB = (25 + D) / 100; // Hidden Blade (AP 40+): after a successful pummel, chance(25+dex_app) -> extra level*2 on the stunned victim (act.offensive.c:1290-1299)
+      const bbBonus = subKey === "defiler" ? 0.10 * LEVEL * 9 : 0; // Bathed in Blood (Defiler SC5): chance(10+room_blood=0) Vampiric Touch level*9 on a successful backstab (act.offensive.c:534-541)
+      const apSpellMult = 1 + tableLookup(STAT_BONUS_TABLE, inputs.wis) / 100; // class spell power (spells.c, PR #102): AP +1% per point of (INT+CON)/2 stat bonus; INT/CON assumed at the Wisdom input level so (INT+CON)/2 = stat_bonus[wis]; scales Wither's initial burst and Dusk Requiem (now via damage_spell), not Wither's 75 pulses
+      if (subKey === "defiler") c.shadowstep = chance(450, D * 5); // Shadowstep (SC4, toggle on): number(1,450)-dex_app*5 -> bonus weapon hit every round (char_spec.c:245-301)
       c.skills.push(
-        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * 10, use: () => { c.totals.skill += pDex * 10; } },
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } },
-        { id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5, use: () => { c.totals.skill += pBash * 25.5; } }
+        { id: "backstab", name: "Backstab", cd: 3, startOnly: true, prio: true, ev: () => pBS * c.groupDmgF() * (M * 10 * c.invulF + bbBonus * c.sphereF), use: () => { c.totals.skill += pBS * c.groupDmgF() * (M * 10 * c.invulF + bbBonus * c.sphereF); } }, // Anti-Paladins can backstab too (act.offensive.c:429); once per fight; invul-blocked (fight.c:3462); Bathed in Blood Vampiric Touch is magical -> sphere-blocked
+        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * c.groupDmgF() * (10 * c.invulLowF + pHB * 2 * LEVEL * c.invulF), use: () => { c.totals.skill += pDex * c.groupDmgF() * (10 * c.invulLowF + pHB * 2 * LEVEL * c.invulF); } }, // base 10 is <20 -> zeroed while invul up; hidden blade (level*2) survives the <20 rule
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.invulF * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.invulF * c.groupDmgF(); } },
+        { id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5 * c.bashF * c.groupDmgF(), use: () => { c.totals.skill += pBash * 25.5 * c.bashF * c.groupDmgF(); } } // invul-blocked (act.offensive.c:1404); low rolls <20 zeroed (fight.c:2018)
       );
+      // Base Anti-Paladin damage spellbook (both subclasses): the AP is a caster class (do_cast only gates alignment), so at
+      // level 50 it learns the base list (HELP "ANTI-PALADIN SPELLS"). All six go through damage_spell() -> AP spell power
+      // ((INT+CON)/2, assumed at the Wisdom level); Hell Fire uses plain damage() and stays unscaled. All DAM_MAGICAL/FIRE -> sphere-blocked.
+      for (const s of AP_BASE_SPELLS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * apSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * apSpellMult * c.groupDmgF() * c.sphereF; } });
+      c.spells.push({ id: "hellfire", name: "Hell Fire", mana: 100, ev: () => 250 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 100; c.totals.spell += 250 * c.groupDmgF() * c.sphereF; } }); // AP28: 200 + level vs a non-evil target (the dummy is neutral) = 250 via plain damage() (magic.c:99) -> NO spell power; DAM_FIRE -> sphere-blocked
       c.buffs.push({ id: "rage", name: "Rage", prio: true, mana: 130, dur: 5 * TICK_ROUNDS, mult: 1.5, ev: () => 0.5 * c.perHit() * c.hits * 5 * TICK_ROUNDS });
+      // Blood Lust (Anti-Paladin class spec): casting Rage also applies Blood Lust for 5 ticks (subclass.spells.c:143, magic.c:2680); while it is up,
+      // a bite procs after each round's combat (MSG_VIOLENCE_POST_HIT, char_spec.c:171-243) with chance(20 [+5 Defiler SC5 Bathed in Blood, room_blood assumed 0]):
+      // 50% dmg bite 60+2*STR_BONUS physical, 25% life bite 40+2*INT_BONUS magical (sphere-blocked) + self-heal, 25% mana bite 20+2*INT_BONUS (drains the dummy's mana, no damage).
+      // PR #102: bites gained the stat bonuses (was flat 60/40/20); Desecrate would x1.25 them but is excluded from the model; Rage's x1.5 (AFF2_RAGE, fight.c:1923) and Aid/Dragonfire (apply_dmg_bonus / damage-taken ench) apply to bites too -> multBonus().
+      c.bloodLustP = subKey === "defiler" ? 0.25 : 0.20;
+      c.bloodLustEV = () => c.bloodLustP * (0.5 * (60 + 2 * sB) + 0.25 * (40 + 2 * sB) * c.sphereF) * c.multBonus() / 1.5; // PATCH#7: bites use TYPE_UNDEFINED -> no Rage x1.5 (bites only fire under Rage, so divide it back out) // STR/INT assumed at the Wisdom input level
       if (subKey === "infidel") {
         c.buffs.push({ id: "shadowwraith", name: "Shadow Wraith", mana: () => 100 + 20 * c.shadows, dur: 10 * TICK_ROUNDS, shadow: true, prio: 90, // each shadow lasts 10 ticks
           ev: () => c.perHit() * 10 * HIT_CHANCE });
         c.spells.push(
-          { id: "duskrequiem", name: "Dusk Requiem", mana: 20, prio: 100, ev: () => c.shadows > 0 ? 350 * c.shadows : 0,
-            cast: () => { if (c.shadows <= 0) return; c.mana -= 20; c.shadows--; c.totals.spell += 350 * (c.shadows + 1); } },
-          { id: "wither", name: "Wither", mana: 70, ev: () => 350 + 4 * 75, cast: () => { c.mana -= 70; c.totals.spell += 350 + 4 * 75; } } // 350 + 4 pulses x 75
+          { id: "duskrequiem", name: "Dusk Requiem", mana: 20, ev: () => c.shadows > 0 ? Math.round(350 * c.shadows * apSpellMult) * c.groupDmgF() * c.sphereF - c.perHit() * c.dodgeF * (TOTAL_ROUNDS - group.round) : 0, // lround(350 x shadows x spell power) (DAM_MAGICAL -> sphere-blocked), consumes ONE shadow (subclass.spells.c:1555): only cast when the burst beats the lost shadow attacks
+            cast: () => { if (c.shadows <= 0) return; c.mana -= 20; c.shadowEnds.shift(); c.shadows = c.shadowEnds.length; c.totals.spell += Math.round(350 * (c.shadows + 1) * apSpellMult) * c.groupDmgF() * c.sphereF; } }, // consumes the earliest-expiring shadow for good (subclass.spells.c:1546-1559); damage_spell scales with AP spell power (PR #102)
+          { id: "wither", name: "Wither", mana: 70, ev: () => (Math.round(350 * apSpellMult) + 4 * 75) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 70; c.totals.spell += (Math.round(350 * apSpellMult) + 4 * 75) * c.groupDmgF() * c.sphereF; } } // lround(350 x spell power) initial burst (damage_spell, PR #102) + 4 pulses x 75 via plain damage() (unscaled); DAM_MAGICAL -> sphere-blocked
         );
       }
       break;
@@ -332,44 +639,119 @@ function makeChar(subKey, inputs, group) {
     case "bladesinger": {
       const q2b = Math.min(1, dualVal / 298);
       c.hits = p + hasteChance * p * p + p * (1 - hasteChance + hasteChance * p) * q2b * p; // hasted + dual
-      c.dmgMult = 1.2; // Showmanship (SC2): +5% per grouped ally (4 allies)
-      c.spells.push({ id: "bladedance", name: "Blade Dance", mana: 80, dur: 10,
-        ev: () => 350 + c.basicEV() + 40 * c.hits * 10, // 350 sound dmg + one full basic attack; refreshes Bladesinging (+40 damroll = mana/2) for 10 rounds (ENCH_INTERVAL_ROUND)
-        cast: () => { c.mana -= 80; c.totals.spell += 350; c.totals.basic += c.basicEV(); } });
+      c.dmgMult = 1.2; // Showmanship (SC2): +5% per grouped ally (4 allies); weapon attacks only (damage()'s IS_WEAPON_ATTACK gate, fight.c:1901/1941-1959) - song/spell damage is NOT boosted
+      const bardSpellMult = 1 + Math.floor((3 * tableLookup(STAT_BONUS_TABLE, inputs.wis)) / 2) / 100; // class spell power (spells.c, PR #102): Bard +1% per point of (INT+CON+WIS)/2 stat bonus (C integer division); INT/CON assumed at the Wisdom input level
+      const bladeDanceDmg = Math.round(350 * bardSpellMult); // lround(350 * class_spell_multiplier) (song_parser.c, PR #102)
+      // Bladesinging (Bladesinger SC3+, song_parser.c:805-814): EVERY song costing mana > 0 (re)applies Bladesinging
+      // with overwrite=TRUE: +max(1, song mana/2) damroll for 10 rounds (ENCH_INTERVAL_ROUND); the latest song wins.
+      // Blade Dance (80 mana) => +40, Lethal Fire (50) => +25, Color Spray (25) => +12. Read by flatBonus().
+      c.bsUntil = 0; c.bsFlat = 0;
+      c.singsBladesinging = mana => { c.bsUntil = group.round + 10; c.bsFlat = Math.max(1, Math.floor(mana / 2)); };
+      // Blade Dance carries NO dur: re-singing is legal every round (song_parser.c has no "already singing" check,
+      // mana is the only gate) and the Bladesinging refresh is tracked by singsBladesinging - the old dur:10 hit
+      // bestSpell's buff-like gating and wrongly locked Blade Dance out for 10 rounds after each cast.
+      c.spells.push({ id: "bladedance", name: "Blade Dance", mana: 80,
+        ev: () => bladeDanceDmg * c.groupDmgF() * c.sphereF + c.basicDmg() + 40 * c.hits * 10 * c.dodgeF, // sound dmg (DAM_SOUND, TYPE_UNDEFINED attack -> sphere-blocked, no Showmanship/War Chant) + one full basic attack; refreshes Bladesinging (+40 damroll = mana/2) for 10 rounds (ENCH_INTERVAL_ROUND)
+        cast: () => { c.mana -= 80; c.totals.spell += bladeDanceDmg * c.groupDmgF() * c.sphereF; c.totals.basic += c.basicDmg(); c.singsBladesinging(80); } });
+      for (const s of BARD_BASE_SONGS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * bardSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * bardSpellMult * c.groupDmgF() * c.sphereF; c.singsBladesinging(s.mana); } }); // base damage songs for EVERY bard (song_parser.c song_data subclass 0): the Bladesinger's mana fallback below Blade Dance's 80 (and extra actions while it is on lag); each also refreshes Bladesinging
+      // Mimicry (SC5 passive, char_spec.c mimicry_spec): after each round's combat (MSG_VIOLENCE_POST_HIT), chance number(1,1500)-dex_app*5 <= 100,
+      // pick a random group member and spoof their class's signature move. Independent of the bard's action and skill lag; no mimicee (solo) -> never fires.
+      // POSITION NOTE: every damage() call ends with update_pos(), which stands a full-HP dummy back up to FIGHTING whenever its opponent is in the room
+      // (fight.c update_pos). So a stun/sit/rest left by a spoofed move is consumed by the very next spoofed hit that lands -> every branch ends with the
+      // dummy FIGHTING (pos 1) EXCEPT Ninja, whose Divine Wind sets RESTING *after* its damage call (pos 1.5). The expected position therefore only
+      // dilutes the Bladesinger's own next-round position bonus (the bladesinger has no position skills of its own, so this is near-neutral).
+      // SPHERE NOTE: the spoofed Thunderball (DAM_SOUND), Divine Wind (DAM_MAGICAL) and Electric Shock (DAM_ELECTRIC) all have damage_type >= DAM_MAGICAL,
+      // so damage()'s Sphere check (fight.c:2113) blocks them like any other magical damage - the source's "ignores sphere/shield" comment is wrong (the
+      // spoof only bypasses damage_spell()'s spell power + saving throw, not the damage_type-based Sphere check). All three are scaled by sphereF.
+      c.mimicP = Math.min(1, (100 + 5 * D) / 1500);
+      const lowF = x => (inputs.dummyInvul && x < 20) ? (1 - DP) : 1; // physical <20 zeroed while invul up (fight.c:2018)
+      const strike = () => c.perHit() * c.dodgeF * lowF(c.perHit()); // one perform_hit: dodgeable, subject to the <20 rule
+      const mimicBranches = {
+        "Nomad":        { pos: 1,     ev: m => 7.5 * c.perHit() * lowF(7.5 * c.perHit()) }, // disembowel: number(level/10, level/5) avg 7.5 x damroll via calc_hit_damage, direct damage() (no position set)
+        "Magic-User":   { pos: 1,     ev: m => 950 * c.groupDmgF() * c.sphereF }, // thunderball number(800,1100) avg 950, DAM_SOUND -> Sphere-blocked (char_spec.c mimicry_spec); direct damage() -> Aid/Dragonfire (ungated) scale it
+        "Cleric":       { pos: 1,     ev: m => (inputs.dummyInvul ? 25.5 * (1 - DP) + DP * 21.7 : 25.5) * c.groupDmgF() + strike() * 4 / 3 + hasteChance * strike() }, // bash number(1,50) avg 25.5 (E=21.7 under invul's <20 rule) sets sitting; the next hit lands x1.3333 then stands the dummy back up, haste hit x1
+        "Thief":        { pos: 1,     ev: m => 5 * c.perHit() * lowF(5 * c.perHit()) + 250 * c.groupDmgF() }, // circle_mult[50]=5 x damroll + twist 250, both direct damage() (no position set)
+        "Warrior":      { pos: 1,     ev: m => 2 * LEVEL * c.groupDmgF() + strike() * 4 / 3 + 3 * strike() }, // punch 2xlevel (flat) sets sitting; first quad hit lands x1.3333 then stands the dummy up, remaining 3 x1
+        "Ninja":        { pos: 1.5,   ev: m => (LEVEL * 2 + 10 * c.invulLowF) * c.groupDmgF() + strike() * 2 + (1 + hasteChance) * strike() + 300 * c.groupDmgF() * c.sphereF }, // spoof kick level*2 (flat) + pummel 10 (stun, <20 rule) + dual (first hit x2 on the stunned dummy, then stood up) + haste + divine wind 300 DAM_MAGICAL (Sphere-blocked) which sets RESTING last
+        "Paladin":      { pos: 1,     ev: m => 10 * c.invulLowF * c.groupDmgF() + strike() * 2 }, // pummel 10 (stun, <20 rule) + hit x2 on the stunned dummy (then stood up); fury is a self-buff
+        "Anti-Paladin": { pos: 1,     ev: m => (10 * c.invulLowF + LEVEL * 2) * c.groupDmgF() + strike() * 2 }, // pummel 10 + hidden blade level*2 (both flat, before the stun is set) + hit x2 on the stunned dummy (then stood up); bloodlust/rage are self-buffs
+        "Bard":         { pos: 1,     ev: m => (2 + hasteChance) * strike() + (2.5 + 1 + hasteChance) * m.perHit() * m.dodgeF * lowF(m.perHit()) }, // own dual+haste x1; the thrown mimicee lands MORTALLYW so its first hit is x2.5 (then stood up), second + haste x1
+        "Commando":     { pos: 1,     ev: m => 10 * c.invulLowF * c.groupDmgF() + strike() * 2 + 2 * strike() + 475 * c.groupDmgF() * c.sphereF }, // pummel 10 (stun, <20 rule) + triple (first hit x2 on the stunned dummy, then stood up, +2 x1) + eshock number(450,500) avg 475 DAM_ELECTRIC (Sphere-blocked); disarm does no damage
+      };
+      c.mimicEV = () => {
+        const others = group.members.filter(m => m !== c);
+        if (!others.length) return 0; // no mimicee in the room -> mimicry does nothing (char_spec.c:517)
+        let sum = 0;
+        for (const m of others) sum += mimicBranches[m.cls].ev(m);
+        return c.mimicP * sum / others.length; // random mimicee: average over the other group members
+      };
+      c.mimicPos = () => {
+        const others = group.members.filter(m => m !== c);
+        if (!others.length) return 1;
+        let sum = 0;
+        for (const m of others) sum += mimicBranches[m.cls].pos;
+        return sum / others.length; // expected position left on the dummy when mimicry fires (post-hit, so it overrides the round's skill position)
+      };
       break;
     }
     case "chanter": {
       const q2c = Math.min(1, dualVal / 298);
       c.hits = p + hasteChance * p * p + p * (1 - hasteChance + hasteChance * p) * q2c * p; // hasted + dual
       c.buffs.push(
-        { id: "warchant", name: "War Chant", mana: 60, dur: 5 * TICK_ROUNDS, mult: 1.2, ev: () => 0.2 * c.basicEV() * 5 * TICK_ROUNDS }, // x1.2 vs un-chanter victim
+        { id: "warchant", name: "War Chant", mana: 60, dur: 5 * TICK_ROUNDS, mult: 1.2, ev: () => 0.2 * c.basicDmg() * 5 * TICK_ROUNDS }, // x1.2 vs un-chanter victim; weapon attacks only (IS_WEAPON_ATTACK gate, fight.c:1901/1932) - the songs below are NOT boosted by it
         { id: "aid", name: "Aid (group)", mana: 150, dur: 5 * TICK_ROUNDS, onCast: r => { group.aidUntil = r + 5 * TICK_ROUNDS; }, ev: () => 0.1 * group.totalBasicEV() * 5 * TICK_ROUNDS }
       );
+      const bardSpellMult = 1 + Math.floor((3 * tableLookup(STAT_BONUS_TABLE, inputs.wis)) / 2) / 100; // class spell power - same formula as the Bladesinger (spells.c:193-195: (INT+CON+WIS)/2 stat bonus points)
+      for (const s of BARD_BASE_SONGS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * bardSpellMult * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * bardSpellMult * c.groupDmgF() * c.sphereF; } }); // base damage songs for EVERY bard (song_parser.c song_data subclass 0): the Chanter's ONLY spell damage - sung on the rounds War Chant/Aid are up or unaffordable; no Bladesinging (needs SC_BLADESINGER 3)
       break;
     }
     // ---------------- Commando ----------------
     case "legionnaire":
     case "mercenary": {
-      c.hits = 1 + Math.min(1, dualVal / 298) + Math.min(1, dualVal / 298) * Math.min(1, dualVal / 283); // dual + triple
-      const pLunge = chance(137, D + 5);
+      const baseHits = chain([1, Math.min(1, dualVal / 298), Math.min(1, dualVal / 283)]); // dual + triple
+      // Rush (base Commando spell at level 50, both subclasses; spell id 151 <= 165 so no subclass gate): while active the dual/triple checks drop to 174/202 (fight.c:3843/3900), like the Gladiator's Hostile toggle
+      const rushHits = chain([1, Math.min(1, dualVal / 174), Math.min(1, dualVal / 202)]);
+      // Expected fraction of rounds Rush is up: 100 mana per 60-round buff vs 11 ticks of total mana (start + r=20..200), recast on expiry as far as mana allows
+      const rushFrac = Math.min(1, (Math.floor((11 * inputs.manaRegen) / 100) * 3 * TICK_ROUNDS) / TOTAL_ROUNDS);
+      c.hits = (1 - rushFrac) * baseHits + rushFrac * rushHits;
+      c.buffs.push({ id: "rush", name: "Rush", mana: 100, dur: 3 * TICK_ROUNDS, flat: 5, ev: () => (5 * c.hits + (rushHits - baseHits) * c.perHit()) * 3 * TICK_ROUNDS }); // +5 damroll for 3 ticks (magic.c:2676), self-only; the multi-strike boost is baked into c.hits as the expected coverage fraction
+      const pLunge = chance(137, D); // lunge: number(1,137)-dex_app (subclass.skills.c:758); the -5 check bonus only applies vs a target already in combat (GET_OPPONENT(victim), subclass.skills.c:761-763), which never happens for the fresh unengaged dummy at fight start - same exclusion as assault's in-combat -5
+      const intB = tableLookup(STAT_BONUS_TABLE, inputs.wis); // INT bonus; assumed at the Wisdom input level
+      const cmdoMult = 1 + intB / 100; // class spell power (spells.c, PR #102): Commando damage +1% per point of INT bonus
+      c.exposedUntil = 0;
+      c.curInvulF = () => (c.exposedUntil > group.round ? 1 : c.invulF); // Exposed enchantment: automatic invul breakthrough while active (utility.c, PR #102)
+      c.curBashF = () => (c.exposedUntil > group.round ? (25.5 * (1 - DP) + DP * 21.7) / 25.5 : c.bashF); // with Exposed the BT check always passes, but the <20 rule is AFF_INVUL-based so low bash rolls still zero
       c.skills.push(
-        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * 10, use: () => { c.totals.skill += pDex * 10; } },
-        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2, use: () => { c.totals.skill += pKick * LEVEL * 2; } },
-        { id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5, use: () => { c.totals.skill += pBash * 25.5; } }
+        { id: "pummel", name: "Pummel", cd: 2, posEV: 2, ev: () => pDex * 10 * c.invulLowF * c.groupDmgF(), use: () => { c.totals.skill += pDex * 10 * c.invulLowF * c.groupDmgF(); } }, // base 10 is <20 -> zeroed while invul up (fight.c:2018); the <20 rule is AFF_INVUL-based so Exposed does not rescue it
+        { id: "kick", name: "Kick", cd: 2, ev: () => pKick * LEVEL * 2 * c.curInvulF() * c.groupDmgF(), use: () => { c.totals.skill += pKick * LEVEL * 2 * c.curInvulF() * c.groupDmgF(); } }, // invul-blocked (act.offensive.c:1728); auto-breakthrough while Exposed
+        { id: "bash", name: "Bash", cd: 2, posEV: 1.5, ev: () => pBash * 25.5 * c.curBashF() * c.groupDmgF(), use: () => { c.totals.skill += pBash * 25.5 * c.curBashF() * c.groupDmgF(); } } // invul-blocked (act.offensive.c:1404); low rolls <20 zeroed (fight.c:2018)
       );
+      c.spells.push({ id: "tremor", name: "Tremor (AoE)", mana: 130, posEV: 1.5, ev: () => 400 * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 130; c.totals.spell += 400 * c.groupDmgF() * c.sphereF; } }); // Commando base level 40 (PR #102, was Mercenary-only): flat 400 via plain damage() -> no spell power; also sets the dummy RESTING (x1.5 on the next basic attack) until update_pos() stands it back up (subclass.spells.c:1850, fight.c:94)
+      // Base Commando damage spellbook (both subclasses): the Commando is a caster class (do_cast only blocks Warrior/Thief/Nomad),
+      // so at level 50 it learns the full base list (HELP "COMMANDO SPELLS"). damage_spell entries gain the Commando spell power
+      // (INT bonus); noPower entries (Earthquake/Death Spray/Disintegrate) use plain damage() and stay unscaled. All are DAM_MAGICAL/
+      // FIRE/COLD/ELECTRIC/SOUND -> sphere-blocked.
+      for (const s of COMMANDO_BASE_SPELLS) c.spells.push({ id: s.id, name: s.name, mana: s.mana, ev: () => s.dmg * (s.noPower ? 1 : cmdoMult) * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= s.mana; c.totals.spell += s.dmg * (s.noPower ? 1 : cmdoMult) * c.groupDmgF() * c.sphereF; } });
       if (subKey === "legionnaire") {
         c.skills.push(
-          { id: "lunge", name: "Lunge", cd: 2, ev: () => pLunge * M * 9, use: () => { c.totals.skill += pLunge * M * 9; } }, // assault_mult[50]=7, lround(7*1.25)=9
-          { id: "clobber", name: "Clobber", cd: 2, posEV: 2.2083, ev: () => pClobber * LEVEL * 2.5, use: () => { c.totals.skill += pClobber * LEVEL * 2.5; } } // number(50,200) avg; victim state avg (25% MW x2.5 + 25% incap x2.333 + 50% stun x2)
+          { id: "lunge", name: "Lunge", cd: 2, startOnly: true, prio: true, ev: () => pLunge * M * 9 * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pLunge * M * 9 * c.dodgeF * c.groupDmgF(); c.exposedUntil = Math.max(c.exposedUntil, group.round + 2); } }, // assault_mult[50]=7, lround(7*1.25)=9; opening move only - Clobber carries the fight after; applies Exposed (2 rounds) BEFORE its own BT check -> always breaks through invul (fight.c:3661); dodgeable
+          { id: "clobber", name: "Clobber", cd: 2, posEV: 2.2083, ev: () => pClobber * LEVEL * 2.5 * c.groupDmgF(), use: () => { c.totals.skill += pClobber * LEVEL * 2.5 * c.groupDmgF(); } } // number(50,200) avg; victim state avg (25% MW x2.5 + 25% incap x2.333 + 50% stun x2, subclass.skills.c:1857-1870)
         );
         c.spells.push(
-          { id: "rimefang", name: "Rimefang (AoE)", mana: 115, ev: () => 6 * LEVEL, cast: () => { c.mana -= 115; c.totals.spell += 6 * LEVEL; } }, // number(5,7)*50 avg
-          { id: "devastation", name: "Devastation", mana: 150, ev: () => 1000, cast: () => { c.mana -= 150; c.totals.spell += 1000; } }
+          { id: "rimefang", name: "Rimefang (AoE)", mana: 115, ev: () => 6 * LEVEL * c.groupDmgF() * c.sphereF, cast: () => { c.mana -= 115; c.totals.spell += 6 * LEVEL * c.groupDmgF() * c.sphereF; } }, // number(5,7)*50 avg via plain damage() -> no spell power; the no-save paralyze is irrelevant vs a passive dummy
+          { id: "devastation", name: "Devastation", mana: 150, ev: () => Math.round(1000 * cmdoMult) * c.groupDmgF() * c.sphereF + c.basicDmg() * HIT_CHANCE, // damage_spell -> Commando spell power; followed by a normal physical attack with dual/triple (hit(), subclass.spells.c:1694)
+            cast: () => { c.mana -= 150; c.totals.spell += Math.round(1000 * cmdoMult) * c.groupDmgF() * c.sphereF; c.totals.basic += c.basicDmg(); c.exposedUntil = Math.max(c.exposedUntil, group.round + 10 + intB); } } // applies Exposed for 10 + INT bonus rounds (subclass.spells.c:1706)
         );
       } else {
+        const pAssault = chance(151, D); // assault: number(1,151)-dex_app; the -5 in-combat bonus doesn't apply to an unengaged opening target
+        c.sidearm = true; // Sidearm (SC5): extra sidearm hit after a post-hit, then number(4,6) rounds re-drawing -> ~1/6 of a round each (char_spec.c:919-930)
+        c.skills.push(
+          { id: "assault", name: "Assault", cd: 3, startOnly: true, prio: true, ev: () => pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(), use: () => { c.totals.skill += pAssault * M * 7 * c.invulF * c.dodgeF * c.groupDmgF(); } } // base Commando skill (do_assault allows CLASS_NINJA + CLASS_COMMANDO): opening move, once per fresh dummy; weapon dmg x assault_mult[50]=7; invul-blocked + dodgeable; 3-round lag
+        );
         c.spells.push(
-          { id: "tremor", name: "Tremor (AoE)", mana: 130, ev: () => 400, cast: () => { c.mana -= 130; c.totals.spell += 400; } },
-          { id: "incendiary", name: "Incendiary Cloud", mana: 200, ev: () => 500 + 10 * 150, cast: () => { c.mana -= 200; c.totals.spell += 500 + 10 * 150; } } // 500 + 10 rounds x 150
+          { id: "incendiary", name: "Incendiary Cloud", mana: 200, dur: 10, recast: true, // PR #102 rework: initial burst via damage_spell (x2 if the target is already affected -> recastable while active) + 10 rounds x (150 + 5*INT bonus) via plain damage() (unscaled); blinds
+            ev: () => (Math.round(((c.buffEnds["incendiary"] || 0) > group.round ? 1000 : 500) * cmdoMult) + 10 * (150 + 5 * intB)) * c.groupDmgF() * c.sphereF,
+            cast: () => { c.mana -= 200; c.totals.spell += (Math.round(((c.buffEnds["incendiary"] || 0) > group.round ? 1000 : 500) * cmdoMult) + 10 * (150 + 5 * intB)) * c.groupDmgF() * c.sphereF; } }
         );
       }
       break;
@@ -381,26 +763,47 @@ function makeChar(subKey, inputs, group) {
   c.flatBonus = () => {
     let f = 0;
     if (c.closeCombat) f += c.closeCombat;
-    if (group.tranqUntil > group.round) f += 3;           // Tranquility: +3 damroll, all members
-    if (c.buffEnds["bladedance"] > group.round) f += 40;  // Bladesinging: +song-mana/2 damroll while active
+    if (group.trophyUntil > group.round) f += 2; // Trophy (Rogue SC2): +2 damroll for the whole group, 10 ticks (subclass.skills.c:2364-2405); the +2 hitroll part is not modeled (flat 95% hit rate)
+    if ((c.bsUntil || 0) > group.round) f += (c.bsFlat || 0);  // Bladesinging (Bladesinger SC3+, song_parser.c:805-814): +max(1, latest song mana/2) damroll for 10 rounds, overwritten by every new song
     for (const b of c.buffs) if (b.flat && c.buffEnds[b.id] > group.round) f += b.flat;
     return f;
   };
+  // Aid and Dragonfire apply OUTSIDE damage()'s IS_WEAPON_ATTACK gate (fight.c:1901): Aid is the attacker-side
+  // ENCH_APPLY_DMG_PCT enchantment (apply_dmg_bonus fight.c:1586-1601) and Dragonfire is the victim-side
+  // dmg-taken enchantment (fight.c:1962-1969) - together they multiply ALL damage the group's members deal
+  // through damage(): weapons, skills, spells, songs and procs. Fury/Rage/War Chant/Showmanship/Magic
+  // Armament, by contrast, sit inside the weapon gate and stay weapon-only. Every damage formula below
+  // therefore multiplies its non-perHit parts by c.groupDmgF(); perHit()/basicDmg()/firstHitDmg() parts already
+  // carry it through multBonus() and must NOT get a second copy.
+  // EXCEPTION - the dummy's OWN self-damage (poison_dart_tick subclass.skills.c:1903, trap_binding_snare :2003
+  // and the Gaping Wound bleed char_spec.c:58 all call damage(ch, ch/victim, ...) with the NPC dummy as the
+  // ATTACKER): damage() reads the attacker's Aid only under IS_MORTAL(ch) (fight.c:1628-1631), so the Aid that
+  // SONG_AID does place on the dummy (song_parser.c:727-737 has no NPC filter) never scales its self-damage -
+  // only the victim-side Dragonfire (!IS_IMMORTAL(victim), fight.c:1962-1969) does -> c.selfDmgF().
+  c.groupDmgF = () => (group.aidUntil > group.round ? 1.1 : 1) * (group.dragonfireUntil > group.round ? 1.06 : 1);
+  c.selfDmgF = () => (group.dragonfireUntil > group.round ? 1.06 : 1); // multiplier for the dummy's own self-damage ticks: Dragonfire only (Aid is gated on IS_MORTAL(ch), fight.c:1628-1631)
   c.multBonus = () => {
     let m = c.dmgMult;
-    if (group.aidUntil > group.round) m *= 1.1; // Aid (Chanter SC4): +10% of all damage, whole group
+    if (group.aidUntil > group.round) m *= 1.1; // Aid (Chanter SC4): +10% of all damage, whole group (weapon EV here; spell/skill/passive formulas carry it via groupDmgF)
+    if (group.dragonfireUntil > group.round) m *= 1.06; // Dragonfire (Druid SC5): +2% dmg taken per stack, 3 max stacks -> x1.06 for everyone (weapon EV here; elsewhere via groupDmgF)
     for (const b of c.buffs) if (b.mult && c.buffEnds[b.id] > group.round) m *= b.mult;
     return m;
   };
   c.perHit = () => Math.max(0, (M + c.flatBonus()) * c.multBonus());
   c.basicEV = () => {
     let ev = c.hits * c.perHit() * (1 + c.crit);
-    if (c.passiveDragon) ev += c.hits * ((20 + W) / 100) * LEVEL * HIT_CHANCE; // dragon form post-hit extra attack
+    if (c.passiveDragon) ev += c.hits * ((20 + W) / 100) * LEVEL * HIT_CHANCE * c.groupDmgF(); // dragon form post-hit extra attack (subclass.skills.c:3230: damage(ch, signaler, LEVEL, TYPE_UNDEFINED, DAM_NO_BLOCK) -> ungated Aid/Dragonfire scale it, no weapon-gated bonuses)
+    if (c.shadowstep) ev += c.shadowstep * 2.0 * c.perHit() * HIT_CHANCE; // Shadowstep (Defiler SC4): x2.0 (1.5 base + 0.5 SC5) bonus weapon hit, every round
+    if (c.sidearm) ev += c.perHit() * (1 + c.crit) * HIT_CHANCE / 6; // Sidearm (Mercenary SC5): one extra full sidearm attack per ~6 rounds
     if (c.buffEnds["swiftness"] > group.round) ev += (c.swiftChance || 0) * p ** 3 * c.perHit() * (1 + c.crit); // Mystic Swiftness bonus hit
-    if (c.shadows > 0) ev += c.shadows * HIT_CHANCE * c.perHit() * (1 + c.crit);                 // Shadow Wraith: one extra attack per shadow
-    if (c.hammer && c.hammer.endRound > group.round) ev += (20 + c.flatBonus()) * HIT_CHANCE;  // Divine Hammer extra basic attack each round (5d5+5 avg 20 + damroll)
+    if (c.shadows > 0) ev += c.shadows * p * p * c.perHit() * (1 + c.crit) * 25 / 48;             // Shadow Wraith: one extra attack per shadow, only if the main attack lands (fight.c:3721-3729); each shadow hit deals dmg/number(1,4), expected 25/48 of a full hit (PR #102 bugfix)
+    if (c.hammer && c.hammer.endRound > group.round) ev += (20 + c.flatBonus()) * HIT_CHANCE * c.multBonus();  // Divine Hammer extra basic attack each round (5d5+5 avg 20 + damroll) - a real weapon attack (TYPE_CRUSH/HACK/PIERCE via calc_hit_damage+damage(), subclass.spells.c:2419-2431), so it carries the full multBonus (Aid/Dragonfire + weapon-gated)
     return ev;
   };
+  // actual basic-attack damage: dodgeable (perform_hit path) and subject to invul's <20 rule
+  c.basicDmg = () => c.basicEV() * c.dodgeF * ((inputs.dummyInvul && c.perHit() < 20) ? (1 - DP) : 1);
+  // PATCH#1: expected damage of ONE landed weapon hit (the only hit that benefits from a stun/sit/rest multiplier)
+  c.firstHitDmg = () => c.perHit() * (1 + c.crit) * HIT_CHANCE * c.dodgeF * ((inputs.dummyInvul && c.perHit() < 20) ? (1 - DP) : 1);
 
   return c;
 }
@@ -408,21 +811,88 @@ function makeChar(subKey, inputs, group) {
 // ============================ Simulation ============================
 function simulate(subKeys, inputs) {
   const group = {
-    members: [], round: 0, tranqUntil: 0, aidUntil: 0,
+    members: [], round: 0, tranqUntil: 0, aidUntil: 0, dragonfireUntil: 0, trophyUntil: 0,
     totalHits: () => group.members.reduce((s, m) => s + m.hits, 0),
-    totalBasicEV: () => group.members.reduce((s, m) => s + m.basicEV(), 0),
+    totalBasicEV: () => group.members.reduce((s, m) => s + m.basicDmg(), 0),
   };
+  const manaRegen = inputs.manaRegen;
+  const fightLen = TOTAL_ROUNDS / inputs.fights; // rounds per fight: the 600s are split into N fights
+
+  // Distortion (Archmage SC5, subclass.spells.c:370-378, fight.c:2114-2117): 30 mana, only castable while the
+  // target carries Sphere; applies for 2 ticks (40 rounds) and is recast on expiry, so an Archmage in the group
+  // is assumed to keep it up for the whole fight. While it is up, magical damage that fails its Sphere
+  // breakthrough takes 50% instead of 0 - a group-wide effect on the dummy like Dragonfire/Aid, folded into
+  // every member's sphereF (only matters in the Sphere-buffed fraction of fights, which sphereF already blends).
+  group.distortion = subKeys.includes("archmage");
+
+  // Trapper traps (subclass.skills.c:1743-2009): Poison Dart (SC2) and Binding Snare (SC4) sit in the room and trigger on the
+  // dummy's mob-acts (PULSE_MOBILE = 10s ticks). Placing costs 10 mana + 1 round of lag, assumed to fit skill-lag idle rounds, so a
+  // fresh trap is always present; every new dummy must be re-triggered. Dart trigger = chance(level+DEX_BONUS) per tick; snare trigger
+  // = chance(level+2*DEX_BONUS) per tick (commit 33f0ae6 fixed the snare to use DEX_BONUS); snare effect duration = 5+WIS_BONUS rounds.
+  const wisB = tableLookup(STAT_BONUS_TABLE, inputs.wis);
+  const dexBTrap = tableLookup(STAT_BONUS_TABLE, inputs.dex);
+  if (subKeys.includes("trapper")) {
+    const dartDelay = (10 / 3) * 100 / (LEVEL + dexBTrap); // chance(level+dex_bonus) per tick -> expected rounds to trigger
+    const snareDelay = (10 / 3) * 100 / (LEVEL + 2 * dexBTrap); // chance(level+2*dex_bonus) per tick (commit 33f0ae6)
+    const snareCycle = snareDelay + 1; // consumed on trigger, re-placed in the next idle round (1-round lag)
+    const snareCov = Math.min(1, (5 + wisB) / (3 * snareCycle)); // each trigger: one of Exposed/Confusion/Sluggishness for 5+wis_bonus rounds
+    group.traps = {
+      poisonRate: 28 / 3, // dart dmg = hit_gain(trapper)/3 per round (subclass.skills.c:1916); hit_gain (limits.c:603) of a FIGHTING level-50 Nomad at peak age = (graf 22 + class 6) * 2 base mult / 3 fighting pos + 10 lvl-50 bonus = 28, no gear/rank/spell regen -> 28/3
+      poisonDur: 10 + wisB, // rounds one dart poisons (10+WIS_BONUS); the dart re-triggers long before this expires and apply_poison_dart_trap refreshes the duration, so the poison is continuous after the first trigger
+      poisonDelay: dartDelay, // re-trigger ramp on each fresh dummy
+      exposedFrac: Math.max(0, 1 - snareDelay / fightLen) * snareCov, // fraction of all rounds the dummy is Exposed (invul breakthrough)
+      sluggishFrac: Math.max(0, 1 - snareDelay / fightLen) * snareCov, // ...and Sluggishness (dodge 20% -> 16%)
+      snareDmg: 150, // PR #105: the snare also bites for number(100,200) avg 150 (never lethal) on each trigger; DAM_NO_BLOCK_NO_FLEE -> neither Sphere nor Invul blocks it
+      snareTrigRounds: (() => { const s = new Set(); for (let t = snareDelay + 1; t <= fightLen + 1e-9; t += snareCycle) s.add(Math.ceil(t)); return s; })() // round within a fresh-dummy fight at which each trigger lands (first after the expected delay, then one per re-place cycle)
+    };
+  } else group.traps = null;
+
+  // Debilitate (Mystic SC1 skill, PR #102): 20 mana + 1-round lag per cast, applies Exposed to the dummy for 5+wis_bonus/2 rounds.
+  // Group-level exposure window like Binding Snare: the Mystic re-casts it just as the window expires (one action per debilDur rounds),
+  // so continuous coverage needs 20/debilDur mana per round vs manaRegen/20 available -> exposed fraction = min(1, manaRegen*debilDur/400).
+  const debilDur = 5 + wisB / 2;
+  group.debilExposedFrac = subKeys.includes("mystic") ? Math.min(1, (inputs.manaRegen * debilDur) / 400) : 0;
+
   for (const k of subKeys) group.members.push(makeChar(k, inputs, group));
 
-  const manaRegen = inputs.manaRegen;
+  // The dummy takes its opponent from the first attack that touches it (damage() -> set_fighting, fight.c:1823) and keeps it:
+  // members act in list order every round, so the FIRST member holds the dummy for the whole fight. This gates the Warlord's
+  // punch Shield Bash (act.offensive.c do_punch only bashes a target whose opponent is not the Warlord) - a solo Warlord is
+  // always tanking his own dummy and never bashes; in a group, only a Warlord who is not the first member bashes.
+  group.dummyOpponent = group.members[0];
+
+  // best castable spell this round, ranked by expected damage (or damage per mana when c.spellEfficiency)
+  function bestSpell(c, fightStart) {
+    let best = null;
+    for (const sp of c.spells) {
+      if (c.sigIds && !c.sigIds.has(sp.id)) continue; // signature rotation: non-rotation spells are never cast (Ronin's Divine Wind)
+      if (sp.startOnly && !fightStart) continue; // usable only at the start of a fight
+      if (!sp.recast && (c.buffEnds[sp.id] || 0) > group.round) continue; // buff-like spells don't stack, except recastable ones (Incendiary Cloud doubles its initial damage when refreshed)
+      const cost = typeof sp.mana === "function" ? sp.mana() : sp.mana;
+      if (c.mana < cost) continue;
+      const ev = sp.ev();
+      if (ev <= 0) continue;
+      const score = c.spellEfficiency ? ev / cost : ev;
+      if (!best || score > best.score + 1e-9) best = { sp, score };
+    }
+    return best ? best.sp : null;
+  }
 
   for (let r = 1; r <= TOTAL_ROUNDS; r++) {
     group.round = r;
+    const fightStart = r === 1 || Math.floor((r - 1) / fightLen) !== Math.floor((r - 2) / fightLen); // new dummy: opening skills reset
+    const lateWindow = (r - 1) % fightLen >= 0.8 * fightLen; // last 20% of the current fight: Disembowel usable
 
-    // mana regen every 60s (20 rounds)
-    if (r % 20 === 0) for (const c of group.members) c.mana = Math.min(c.maxMana, c.mana + manaRegen);
+    // mana regen every 60s (20 rounds); Arcane Surge (Archmage SC1, PR #102 commit 8; renamed from War Caster in PR #105 - the new level-42 Mage passive "War Caster" only lowers spell position requirements, no damage effect) adds (10+WIS bonus)*SC level per tick while in combat with the opponent in the room - always true vs the dummy
+    if (r % 20 === 0) for (const c of group.members) c.mana = Math.min(c.maxMana, c.mana + manaRegen + (c.key === "archmage" ? (10 + wisB) * 5 : 0));
 
     for (const c of group.members) {
+      c.nextSkill -= 1; c.nextSkill = Math.max(c.nextSkill, -0.999); // PATCH#2: idle rounds must not bank lag credit; skill lag counts down every round (fractional: Quick Recovery's expected -1 compounds)
+      if (fightStart) {
+        c.nextMult = 1; // fresh dummy each fight: no position bonus carries over
+        c.nextSkill = Math.min(c.nextSkill, 0); // and no leftover lag: opening skills (backstab/flank) fire every fight
+      }
+
       // expire shadows (Infidel): each shadow lasts 10 ticks = 200 rounds from its cast
       if (c.key === "infidel" && c.shadowEnds) {
         const before = c.shadows;
@@ -430,22 +900,47 @@ function simulate(subKeys, inputs) {
         c.shadows = c.shadowEnds.length;
       }
 
-      // Divine Hammer judgement strike at end of its 60 rounds
+      // Divine Hammer judgement strike at end of its 60 rounds (DAM_MAGICAL -> sphere-blocked); scaled by Cleric spell power via damage_spell() (PR #102 commit 8)
       if (c.hammer && !c.hammer.judged && c.hammer.endRound <= r) {
-        c.totals.spell += 900;
+        c.totals.spell += c.hammerDmg * c.groupDmgF() * c.sphereF;
         c.hammer.judged = true;
         c.actionCounts["Judgement Strike"] = (c.actionCounts["Judgement Strike"] || 0) + 1;
       }
 
       // ---- every character makes their basic multi-strike attack every round ----
       // A stunning skill from a previous round leaves the target downed: this attack gets the position multiplier.
-      c.totals.basic += c.basicEV() * (c.nextMult || 1);
+      // Mimicry (Bladesinger) fires post-hit, so its expected position overrides the skill's for the following round.
+      const nm = c.mimicP ? c.mimicP * c.mimicPos() + (1 - c.mimicP) * (c.nextMult || 1) : (c.nextMult || 1);
+      c.totals.basic += c.basicDmg() + (nm - 1) * c.firstHitDmg(); // PATCH#1: position bonus lasts one hit (first damage() resets victim to FIGHTING)
       c.actionCounts["Basic attack"] = (c.actionCounts["Basic attack"] || 0) + 1;
       c.nextMult = 1;
 
-      // ---- priority extra actions (bypass EV comparison): e.g. Infidel keeps 4 shadows topped up, then spends mana on Dusk Requiem ----
+      // Familiar (Enchanter SC3, PR #102): direct damage() strike each round while active - not routed through perform_hit, so no dodge/avoidance and no <20 rule; only Sphere blocks it. The better of the Sword/Homunculus forms is taken per round (recasting a different form replaces the old one for the same 80 mana).
+      if (c.buffEnds["familiar"] > group.round) c.totals.basic += Math.max(c.famSword(), c.famHom());
+
+      // PATCH#2: WAIT_STATE is character-wide - no command (skill, spell or buff) may start while lag remains
+      const canAct = c.nextSkill <= 0;
+      const castLagNow = c.doubleCast ? 0.5 : 1; // cast lag = 1 round (PULSE_VIOLENCE); PR #105: Quick is a level-50 Mage passive, so every MU cast takes half a round (Wrath of Ancients excepted)
+      const countsBefore = Object.assign({}, c.actionCounts);
+      const castNames = new Set([...c.buffs, ...c.spells].map(x => x.name));
+      const applyCastLag = () => { for (const nme of castNames) { const d = (c.actionCounts[nme] || 0) - (countsBefore[nme] || 0); if (d > 0) c.nextSkill += d * (nme === "Wrath of the Ancients" ? 1 : castLagNow); } }; // WOA cannot be quickened -> full lag even for MUs
+      // ---- priority extra actions (bypass EV comparison): e.g. Infidel keeps 4 Shadow Wraiths topped up ----
       let acted = false;
-      for (const b of c.buffs) {
+      if (fightStart) for (const s of c.skills) { // opening skills (Backstab, Flank) only work on an unengaged target: always taken at the start of a fight, ahead of priority buffs
+        if (!s.prio || !s.startOnly) continue;
+        if (c.nextSkill > 0) continue;
+        const cost = typeof s.mana === "function" ? s.mana() : (s.mana || 0);
+        if (c.mana < cost) continue;
+        const rageM = 1; // PATCH#7: Rage (like Fury) only boosts IS_WEAPON_ATTACK types (TYPE_HIT..TYPE_SLICE); SKILL_* damage is not boosted
+        c.nextSkill += Math.max(1, s.cd - (c.quickRecovery || 0));
+        if (cost) c.mana -= cost;
+        s.use();
+        if (rageM > 1) c.totals.skill += s.ev() * (rageM - 1);
+        c.actionCounts[s.name] = (c.actionCounts[s.name] || 0) + 1;
+        acted = true;
+        break;
+      }
+      if (!acted && canAct) for (const b of c.buffs) {
         if (!b.prio) continue;
         if (!b.shadow && c.buffEnds[b.id] > r) continue; // shadows are tracked individually in shadowEnds: keep recasting while below 4
         const cost = typeof b.mana === "function" ? b.mana() : b.mana;
@@ -459,8 +954,9 @@ function simulate(subKeys, inputs) {
         acted = true;
         break;
       }
-      if (!acted) for (const sp of c.spells) {
+      if (!acted && canAct) for (const sp of c.spells) {
         if (!sp.prio) continue;
+        if ((c.buffEnds[sp.id] || 0) > r) continue; // buff-like priority spells don't stack - recast only after they expire
         if (c.mana < sp.mana) continue;
         if (sp.ev() <= 0) continue;
         let saving = false; // save up for an expired priority buff (e.g. Infidel -> Rage)
@@ -470,11 +966,12 @@ function simulate(subKeys, inputs) {
         }
         if (saving) continue;
         sp.cast();
+        if (sp.dur) c.buffEnds[sp.id] = r + sp.dur; // buff-like priority spells don't stack - recast only after they expire
         c.actionCounts[sp.name] = (c.actionCounts[sp.name] || 0) + 1;
         acted = true;
         break;
       }
-      if (acted) continue;
+      if (acted) { applyCastLag(); continue; }
 
       // ---- choose the best EXTRA action this round (expected value; basic attack already happened) ----
       let best = null;
@@ -484,7 +981,7 @@ function simulate(subKeys, inputs) {
       };
 
       // buffs (prio 0)
-      for (const b of c.buffs) {
+      if (canAct) for (const b of c.buffs) {
         if (!b.shadow && c.buffEnds[b.id] > r) continue; // shadows are tracked individually in shadowEnds: keep recasting while below 4
         const cost = typeof b.mana === "function" ? b.mana() : b.mana;
         if (b.shadow && c.shadows >= 4) continue;
@@ -502,44 +999,98 @@ function simulate(subKeys, inputs) {
       // skills (prio 2) - deterministic expected value: ev() already includes success chance.
       // Stun/position skills (posEV) also add the value of buffing next round's basic attack.
       // All skills share ONE lag timer: after any skill, no command works until its WAIT_STATE elapses.
-      if (r >= c.nextSkill) for (const s of c.skills) {
-        if (s.startOnly && r !== 1) continue; // usable only at the start of the fight
+      if (c.nextSkill <= 0) for (const s of c.skills) {
+        if (s.startOnly && !fightStart) continue; // usable only at the start of a fight
+        if (s.lateOnly && !lateWindow) continue;  // usable only in the last 20% of a fight (Disembowel)
+        if (c.sigIds && !c.sigIds.has(s.id)) continue; // signature rotation (Ronin Backfist/Banzai, Mystic Tigerkick): non-rotation skills are never taken
         const cost = typeof s.mana === "function" ? s.mana() : (s.mana || 0);
         if (c.mana < cost) continue;
-        const rageM = (c.buffEnds["rage"] || 0) > r ? 1.5 : 1; // Rage: x1.5 all damage while active
-        const ev = s.ev() * rageM * HIT_CHANCE + (s.posEV ? (s.posEV - 1) * c.basicEV() : 0) + (s.extraBasic ? c.basicEV() * HIT_CHANCE : 0); // Banzai: extra full basic-attack round
+        const rageM = 1; // PATCH#7: Rage (like Fury) only boosts IS_WEAPON_ATTACK types (TYPE_HIT..TYPE_SLICE); SKILL_* damage is not boosted
+        const ev = s.ev() * rageM * HIT_CHANCE + (s.posEV ? (s.posEV - 1) * c.firstHitDmg() : 0);
         consider(ev, 2, () => {
-          c.nextSkill = r + Math.max(1, s.cd - (c.quickRecovery || 0));
+          c.nextSkill += Math.max(1, s.cd - (c.quickRecovery || 0)); // fractional lag accumulates across uses
           if (cost) c.mana -= cost;
           s.use();
           if (rageM > 1) c.totals.skill += s.ev() * (rageM - 1);
-          if (s.extraBasic) c.totals.basic += c.basicEV();
           if (s.posEV) c.nextMult = s.posEV;
           c.actionCounts[s.name] = (c.actionCounts[s.name] || 0) + 1;
         });
       }
 
       // spells (prio 1); buff-like spells (with dur) don't stack - recast only after they expire
-      for (const sp of c.spells) {
-        if (sp.startOnly && r !== 1) continue; // usable only at the start of the fight
-        if ((c.buffEnds[sp.id] || 0) > r) continue;
-        if (c.mana < sp.mana) continue;
-        const ev = sp.ev() * HIT_CHANCE;
-        if (ev <= 0) continue;
-        consider(ev, 1, () => { sp.cast(); if (sp.dur) c.buffEnds[sp.id] = r + sp.dur; c.actionCounts[sp.name] = (c.actionCounts[sp.name] || 0) + 1; });
+      // save up for an unaffordable priority spell (Templar -> Divine Hammer): cheap spells would steal its mana
+      let savingSpell = false;
+      for (const b of c.spells) {
+        if (!b.prio) continue;
+        const bc = typeof b.mana === "function" ? b.mana() : b.mana;
+        if (c.mana < bc && c.mana + manaRegen * 2 >= bc) savingSpell = true; // reachable within 2 ticks (< Divine Hammer's 60-round duration)
+      }
+      const sp1 = (savingSpell || !canAct) ? null : bestSpell(c, fightStart);
+      if (sp1) {
+        const cost = typeof sp1.mana === "function" ? sp1.mana() : sp1.mana;
+        const ev = sp1.ev() + (sp1.posEV ? (sp1.posEV - 1) * c.firstHitDmg() : 0); // Tremor sets the dummy resting: value of next round's x1.5 basic attack
+        consider(c.spellEfficiency ? ev / cost : ev, 1, () => { sp1.cast(); if (sp1.dur) c.buffEnds[sp1.id] = r + sp1.dur; if (sp1.posEV) c.nextMult = sp1.posEV; c.actionCounts[sp1.name] = (c.actionCounts[sp1.name] || 0) + 1; });
       }
 
-      if (best) best.act();
-    }
-  }
+        if (best) {
+          const woaBefore = c.actionCounts["Wrath of the Ancients"] || 0;
+          best.act();
+          // Quick (level-50 Mage passive, PR #105): every spell cast takes half a round -> a second cast fits in the same round; Wrath of Ancients cannot be quickened
+          if (c.doubleCast && ((c.actionCounts["Wrath of the Ancients"] || 0) === woaBefore)) {
+            const sp2 = bestSpell(c, fightStart);
+            if (sp2 && sp2.id !== "woa") { sp2.cast(); c.actionCounts[sp2.name] = (c.actionCounts[sp2.name] || 0) + 1; }
+          }
+        }
+
+        applyCastLag(); // PATCH#2
+        // Mimicry (Bladesinger SC5): passive post-hit proc, independent of the bard's action and skill lag
+        if (c.mimicP) {
+          c.totals.passive += c.mimicEV();
+          c.actionCounts["Mimicry"] = (c.actionCounts["Mimicry"] || 0) + c.mimicP;
+        }
+
+        // Blood Lust bite (Anti-Paladin class spec): post-hit proc while Rage (which grants it for the same duration) is up
+        if (c.bloodLustP && (c.buffEnds["rage"] || 0) > r) {
+          c.totals.passive += c.bloodLustEV();
+          c.actionCounts["Blood Lust bite"] = (c.actionCounts["Blood Lust bite"] || 0) + c.bloodLustP;
+        }
+
+        // Dirty Tricks (Rogue SC1): post-hit proc - the kick branch every round; the Gaping Wound bleed only
+        // after the first stab has landed on this fresh dummy (expected 3/pDT rounds, like the traps' ramps)
+        if (c.dirtyTricksP) {
+          const dtRamp = (r - 1) % fightLen + 1 > 3 / c.dirtyTricksP;
+          c.totals.passive += c.groupDmgF() * (c.dirtyTricksP * (10 / 3) * c.invulLowF) + c.selfDmgF() * (dtRamp ? c.dirtyTricksCov * 0.3 * c.dirtyTricksTick : 0); // the kick is damage() from the Rogue (mortal attacker -> Aid/Dragonfire scale it); the Gaping Wound bleed ticks are the dummy's own self-damage (char_spec.c:58 damage(ch, ch, ...)) -> damage() skips the dummy's Aid (IS_MORTAL(ch) gate, fight.c:1628-1631), only Dragonfire scales them
+          c.actionCounts["Dirty Tricks"] = (c.actionCounts["Dirty Tricks"] || 0) + c.dirtyTricksP;
+        }
+
+        // Juggernaut reflect (Warlord SC4): the dummy's weapon attacks get reflected back at it (damage() sends
+        // the reflect to the attacker); independent of the Warlord's own action and skill lag
+        if (c.juggernautEV) {
+          c.totals.passive += c.juggernautEV();
+          if (inputs.dummyAtk > 0) c.actionCounts["Juggernaut reflect"] = (c.actionCounts["Juggernaut reflect"] || 0) + c.juggernautP;
+        }
+
+       // Poison Dart (Trapper SC2): the dart that triggered on this fight's dummy deals hit_gain/3 per round until re-triggered
+        if (c.poisonDart && (() => { const t = (r - 1) % fightLen + 1 - group.traps.poisonDelay; if (t <= 0) return false; const d = group.traps.poisonDur; return ((t - 1) % (d + 1 + group.traps.poisonDelay)) < d; })()) { // PATCH#9: poison lasts poisonDur rounds per dart; next dart placed on expiry (1 round) + trigger delay
+          c.totals.passive += group.traps.poisonRate * c.selfDmgF(); // poison tick is damage(ch, ch, ...) self-damage on the dummy (subclass.skills.c:1903): the attacker is the NPC dummy, so damage() skips its Aid (IS_MORTAL(ch) gate, fight.c:1628-1631) even though SONG_AID places it on the dummy - only the victim-side Dragonfire scales it
+          c.actionCounts["Poison Dart"] = (c.actionCounts["Poison Dart"] || 0) + 1;
+        }
+
+        // Binding Snare bite (PR #105): each trigger on this fight's dummy deals number(100,200) avg 150 non-lethal damage; DAM_NO_BLOCK_NO_FLEE -> Sphere/Invul don't block it
+        if (c.bindingSnare && group.traps.snareTrigRounds.has((r - 1) % fightLen + 1)) {
+          c.totals.passive += group.traps.snareDmg * c.selfDmgF(); // snare bite is damage(victim, victim, ...) self-damage on the dummy (subclass.skills.c:2003) -> same Dragonfire-only logic as the poison tick (the dummy's Aid never scales its own damage(), IS_MORTAL(ch) gate)
+          c.actionCounts["Binding Snare"] = (c.actionCounts["Binding Snare"] || 0) + 1;
+        }
+     }
+   }
 
   // Apply the 5% miss chance to all damage dealt. A uniform multiplier scales every
   // action's expected value equally, so it cannot change which actions were chosen —
   // applying it once here is identical to each individual attack missing 5% of the time.
   for (const c of group.members) {
-    c.totals.basic *= HIT_CHANCE;
+    // PATCH#6: basic is already an expected-LANDED figure (p is baked into c.hits) - no second discount
     c.totals.skill *= HIT_CHANCE;
-    c.totals.spell *= HIT_CHANCE;
+    // PATCH#6: spells have no to-hit roll (damage_spell/damage), so no 5% discount
     c.totals.passive *= HIT_CHANCE;
   }
 
@@ -569,6 +1120,18 @@ for (let i = 0; i < 5; i++) {
 
 function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
 
+const fightsEl = document.getElementById("fights");
+function updateFightLabels() {
+  const f = Math.min(30, Math.max(1, parseInt(fightsEl.value, 10) || 10));
+  document.getElementById("fightsVal").textContent = f;
+  document.getElementById("fightSub").textContent = f + (f === 1 ? " fight" : " fights");
+}
+fightsEl.addEventListener("input", updateFightLabels);
+updateFightLabels();
+
+const dummyPctEl = document.getElementById("dummyPct");
+dummyPctEl.addEventListener("input", () => { document.getElementById("dummyPctVal").textContent = dummyPctEl.value; });
+
 document.getElementById("runBtn").addEventListener("click", () => {
   const inputs = {
     melee: Math.max(1, parseInt(document.getElementById("melee").value, 10) || 120),
@@ -576,6 +1139,18 @@ document.getElementById("runBtn").addEventListener("click", () => {
     wis: Math.min(25, Math.max(3, parseInt(document.getElementById("wis").value, 10) || 25)),
     skills: Math.max(0, parseInt(document.getElementById("skills").value, 10) || 127),
     manaRegen: Math.max(0, parseInt(document.getElementById("manaregen").value, 10) || 0),
+    fights: Math.min(30, Math.max(1, parseInt(fightsEl.value, 10) || 10)),
+    pummeledCircles: document.getElementById("pummeledCircles").checked,
+    berserk: document.getElementById("berserk").checked,
+    shieldBash: document.getElementById("shieldBash").checked,
+    paladinAlign: Math.min(1000, Math.max(-1000, parseInt(document.getElementById("paladinAlign").value, 10) || 0)),
+    ambushMult: parseInt(document.getElementById("terrain").value, 10) || 8,
+    dummyPct: Math.min(100, Math.max(0, parseInt(document.getElementById("dummyPct").value, 10) || 0)),
+    dummyLevel: Math.min(80, Math.max(1, parseInt(document.getElementById("dummyLevel").value, 10) || 70)),
+    dummyDodge: document.getElementById("dummyDodge").checked,
+    dummyInvul: document.getElementById("dummyInvul").checked,
+    dummySphere: document.getElementById("dummySphere").checked,
+    dummyAtk: Math.max(0, parseInt(document.getElementById("dummyAtk").value, 10) || 0),
   };
   inputs.dexApp = tableLookup(DEX_APP_TABLE, inputs.dex);
   inputs.wisBonus = tableLookup(WIS_BONUS_TABLE, inputs.wis);
